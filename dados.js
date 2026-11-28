@@ -1,7 +1,7 @@
 // Camada de dados do PWA — mesmo formato e mesmas regras do app desktop:
 // { versao: 1, itens: [...] }; cada item tem id, criado_em, atualizado_em e (se excluído) excluido_em.
 (function () {
-  const COLECOES = ["momentos", "lugares", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
+  const COLECOES = ["momentos", "lugares", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
   const chave = (c) => "dudoolife." + c + ".v2";
 
   const TIPOS = {
@@ -69,6 +69,8 @@
   // Delivery (27/10/2026): mesmas regras de listas_service.DeliveryService
   const TIPOS_DELIVERY = { pizza: "Pizza", hamburguer: "Hambúrguer e lanches", japones: "Japonês", doces: "Doces e cookies", brasileira: "Comida brasileira", saudavel: "Saudável", outro: "Outros" };
   const SITUACOES_DELIVERY = { testar: "Quero testar", favorito: "Favorito", pedi: "Já pedi", evitar: "Evitar" };
+  // Vinhos (28/11/2026): mesmas regras de vinhos_service.VinhosService
+  const TIPOS_VINHO = { "": "—", tinto: "Tinto", branco: "Branco", rose: "Rosé", espumante: "Espumante" };
   const CANAIS_DELIVERY = { app: "App (iFood…)", telefone: "Telefone", whatsapp: "WhatsApp", site: "Site" };
   // Presentes (05/11/2026): mesmas regras de presentes_service.py
   const SITUACOES_PRESENTE = { ideia: "Ideia", comprado: "Já comprei", dado: "Já dei" };
@@ -147,7 +149,7 @@
   }
 
   const Dados = {
-    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
+    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, TIPOS_VINHO, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
 
     ler(c = "momentos") {
       try { const t = JSON.parse(localStorage.getItem(chave(c)) || "null"); if (t && Array.isArray(t.itens)) return t; } catch (e) {}
@@ -538,6 +540,25 @@
       return r;
     },
 
+    // --- vinhos: na ordem em que foram anotados (dá pra arrastar); só o nome é obrigatório
+    vinhosOrdenados(filtro = "tudo", busca = "") {
+      const termo = normalizar(busca);
+      const lista = this.itens("vinhos").filter((v) => (filtro === "tudo" || v.tipo === filtro)
+        && (!termo || normalizar([v.nome, v.uva, v.pais, v.onde, v.notas, TIPOS_VINHO[v.tipo]].join(" ")).includes(termo)))
+        .sort((a, b) => normalizar(a.nome).localeCompare(normalizar(b.nome)));
+      return this.comOrdem(lista);
+    },
+    resumoVinhos() { const t = this.itens("vinhos"); return { total: t.length, com_foto: t.filter((v) => v.foto).length }; },
+    vinhoNovo(campos) {                              // entra no FIM da lista
+      const fim = this.itens("vinhos").reduce((m, v) => Math.max(m, v.ordem || 0), 0) + 1;
+      return this.adicionar("vinhos", Object.assign({ nome: "", tipo: "", uva: "", pais: "", preco: null, onde: "", nota: null, notas: "", foto: "", ordem: fim }, campos));
+    },
+    anotarVinho(nome) {                              // anotação rápida: só o nome; recusa repetido (null)
+      const limpo = String(nome || "").replace(/\s+/g, " ").trim(), n = normalizar(limpo);
+      if (!limpo || this.itens("vinhos").some((v) => normalizar(v.nome) === n)) return null;
+      return this.vinhoNovo({ nome: limpo });
+    },
+
     // --- tarefas do escritório (Dudoo) no Meu dia: o computador publica as dos próximos 14 dias; aqui só valem hoje até hoje+N (padrão 3)
     escritorioProximas(dias = 3) {
       const reg = this.itens("escritorio_tarefas").sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em)))[0];
@@ -649,9 +670,9 @@
     // Fixas: só renomear, mudar de lugar e esconder. Compras: também criar e apagar (apagar leva os itens junto).
     listasConfig() {
       const todas = this.ler("listas_config").itens, existentes = new Set(todas.map((c) => c.id)), t = this.agora(), novos = [];
-      const fixas = { tarefas: "Tarefas", supermercado: "Supermercado", precos: "Preços", guia: "Guia de compras", delivery: "Delivery", notas: "Notas", receitas: "Receitas", filmes: "Filmes e séries", bucket: "Bucket list", metas: "Metas" };
+      const fixas = { tarefas: "Tarefas", supermercado: "Supermercado", precos: "Preços", guia: "Guia de compras", delivery: "Delivery", vinhos: "Vinhos", notas: "Notas", receitas: "Receitas", filmes: "Filmes e séries", bucket: "Bucket list", metas: "Metas" };
       const compras = { casa: "Casa", escritorio: "Escritório", shopping: "Shopping", farmacia: "Farmácia" };
-      const inicial = ["tarefas", "supermercado", "precos", "casa", "escritorio", "shopping", "farmacia", "guia", "delivery", "notas", "receitas", "filmes", "bucket", "metas"];
+      const inicial = ["tarefas", "supermercado", "precos", "casa", "escritorio", "shopping", "farmacia", "guia", "delivery", "vinhos", "notas", "receitas", "filmes", "bucket", "metas"];
       const novo = (id, nome, tipo, ordem) => ({ id, nome, tipo, ordem, oculta: id === "precos", revisada: true,       // Preços fica dentro do Supermercado (botão), fora do dropdown
          origem: "iphone", criado_em: t, atualizado_em: t });
       if (!todas.length) inicial.forEach((id, i) => novos.push(fixas[id] ? novo(id, fixas[id], "fixa", i + 1) : novo(id, compras[id], "compras", i + 1)));

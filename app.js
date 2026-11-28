@@ -200,7 +200,7 @@
   }
 
   // "Listas": mesma estrutura do computador (abas Tarefas | Supermercado | Receitas | Filmes e séries | Bucket list)
-  const SUBS_LISTAS = ["tarefas", "mercado", "precos", "compras", "guia", "delivery", "notas", "receitas", "filmes", "bucket", "metas"];
+  const SUBS_LISTAS = ["tarefas", "mercado", "precos", "compras", "guia", "delivery", "vinhos", "notas", "receitas", "filmes", "bucket", "metas"];
   let ultimaLista = "tarefas";
   // 17/11/2026: nome, posição e visibilidade vêm da configuração das listas (igual ao computador); o último item do dropdown abre o "Gerenciar listas".
   const idDaLista = (k) => (k === "mercado" ? "supermercado" : k);        // a tela do Supermercado se chama "mercado" aqui
@@ -285,6 +285,7 @@
     if (Precos.TELAS.includes(sub)) { Precos.iniciar(ctxPessoal()); return Precos.tela(); }
     if (Fundos.TELAS.includes(sub)) { Fundos.iniciar(ctxPessoal()); return Fundos.tela(); }
     if (GuardaRoupa.TELAS.includes(sub)) { GuardaRoupa.iniciar(ctxPessoal()); return GuardaRoupa.tela(); }
+    if (Vinhos.TELAS.includes(sub)) { Vinhos.iniciar(ctxPessoal()); return Vinhos.tela(); }
     if (sub === "mapa") return telaMapa();
     if (sub === "viagens") return telaViagens();
     if (sub === "lugares") return telaLugares();
@@ -934,6 +935,7 @@
       if (window.Ordenavel) Ordenavel.ligar(el, ".ord", (ids) => { Dados.reordenarVisiveis(col, ids); sincronizar(col); });
     });
     if (typeof GuardaRoupa !== "undefined") { GuardaRoupa.hidratar(); GuardaRoupa.enviarPendentes(); }
+    if (typeof Vinhos !== "undefined") { Vinhos.hidratar(); Vinhos.enviarPendentes(); }            // rótulos dos vinhos
     if (sub === "uso" && typeof carregarUsoServidor === "function") carregarUsoServidor();                // gasto medido no servidor (Wix)
     if (typeof Fundos !== "undefined") { Fundos.hidratar(); Fundos.enviarPendentes(); }            // miniaturas das fotos de fundo (se houver na tela)
     if (typeof Pessoal !== "undefined") { Pessoal.hidratar(); Pessoal.enviarPendentes(); }        // miniaturas das fotos de evolução (se houver na tela)
@@ -1106,6 +1108,8 @@
     if (Precos.acao(acao, d)) return;
     GuardaRoupa.iniciar(ctxPessoal());
     if (GuardaRoupa.acao(acao, d)) return;
+    Vinhos.iniciar(ctxPessoal());
+    if (Vinhos.acao(acao, d)) return;
     Fundos.iniciar(ctxPessoal());
     if (Fundos.acao(acao, d)) return;
     switch (acao) {
@@ -1416,7 +1420,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
       case "ver-lugar": { const l = Dados.itens("lugares").find((x) => x.id === d.id); if (l) fichaLugar(l); break; }
       case "editar-lugar": { const l = Dados.itens("lugares").find((x) => x.id === d.id); if (l) formLugar(l); break; }
       case "excluir-ficha-lugar": if (confirm("Excluir este lugar?")) { Dados.remover("lugares", d.id); fecharFolha(); desenhar(); sincronizar("lugares"); sincronizar("cidades_lugares"); } break;
-      case "excluir": if (confirm("Excluir este item?")) { Dados.remover(d.col, d.id); desenhar(); sincronizar(d.col); if (d.col === "lugares") sincronizar("cidades_lugares"); } break;
+      case "excluir": if (confirm("Excluir este item?")) { Dados.remover(d.col, d.id); fecharFolha(); desenhar(); sincronizar(d.col); if (d.col === "lugares") sincronizar("cidades_lugares"); } break;
       case "exemplos": Dados.semearExemplos(); desenhar(); sincronizar("momentos"); break;
       case "sub": if (d.s === "menu") { Pessoal.fechar(); GuardaRoupa.fechar(); } sub = d.s; desenhar(); break;
       case "filtro-lugar": filtroLugar = d.k; desenhar(); break;
@@ -1511,12 +1515,13 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
     try { Dados.substituir("momentos", JSON.parse(await ev.target.files[0].text())); atual = "vida"; desenhar(); sincronizar("momentos"); }
     catch (e) { alert("Não consegui ler o arquivo: " + e.message); }
   });
-  document.addEventListener("input", (ev) => { if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); });
+  document.addEventListener("input", (ev) => { if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); if (ev.target.id === "buscaVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.buscar(ev.target.value); } });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "novoItem") { adicionarItemMercado(); return; }
   if (ev.key === "Enter" && ev.target.id === "buscaPreco") { Precos.iniciar(ctxPessoal()); Precos.pesquisarAgora(); return; }
   if (ev.key === "Enter" && ev.target.id === "novaCompra") { adicionarCompra(); return; }
   if (ev.key === "Enter" && ev.target.id === "novoPresente") { Pessoal.iniciar(ctxPessoal()); Pessoal.adicionarRapido(); return; }
   if (ev.key === "Enter" && ev.target.id === "novoGuia") { adicionarGuia(); return; }
+  if (ev.key === "Enter" && ev.target.id === "novoVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.anotarRapido(); return; }
   if (ev.key === "Enter" && ev.target.id === "msg") { AssistenteDudoo.Voz.liberar(); const t = ev.target.value; ev.target.value = ""; enviarMensagem(t); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sincronizar().then(() => { desenhar(); Fundos.aplicar(); }); });
 

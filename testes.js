@@ -357,6 +357,19 @@
     }
   });
 
+  await teste("vinhos: só o nome é obrigatório, entra no fim, recusa repetido e filtra (igual ao computador)", () => {
+    afirmar(Dados.COLECOES.includes("vinhos"));
+    Dados.anotarVinho("  Casillero   del Diablo "); Dados.anotarVinho("Aurora Brut");
+    igual(Dados.anotarVinho("casillero del diablo"), null); igual(Dados.anotarVinho("   "), null);
+    Dados.vinhoNovo({ nome: "Alamos", tipo: "tinto", uva: "Malbec", pais: "Argentina", preco: 79.9, nota: 4 });
+    igual(Dados.vinhosOrdenados().map((v) => v.nome), ["Casillero del Diablo", "Aurora Brut", "Alamos"]);
+    igual(Dados.vinhosOrdenados("tinto").map((v) => v.nome), ["Alamos"]);
+    igual(Dados.vinhosOrdenados("tudo", "MALBEC").map((v) => v.nome), ["Alamos"]);
+    igual(Dados.resumoVinhos(), { total: 3, com_foto: 0 });
+    afirmar(Dados.listasEntradas().some((e) => e[0] === "vinhos" && e[1] === "Vinhos"));
+    afirmar(Vinhos.TELAS.includes("vinhos"));
+  });
+
   await teste("contatinhos: nome da miniatura é o mesmo do computador", () => {
     igual(Pessoal.nomeMini("abc123def456.png"), "abc123def456.jpg");
     igual(Pessoal.nomeMini("a.b.jpeg"), "a.b.jpg");
