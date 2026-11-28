@@ -3,11 +3,11 @@
 // Escrita exige confirmação (menos anotar em lista, que grava direto a pedido do Eduardo); não existe ferramenta de exclusão; Cofre/Contatinhos nunca entram.
 (function () {
   const POLITICA = { momentos: "livre", memorias: "livre", lugares: "livre", viagens: "livre", listas: "livre", tarefas: "livre", supermercado: "livre", compras: "livre",
-    guia_compras: "livre", presentes: "livre", filmes: "livre", bucket: "livre", metas: "livre", delivery: "livre", saude: "sob_demanda", cofre: "nunca", contatinhos: "nunca" };
+    guia_compras: "livre", presentes: "livre", filmes: "livre", bucket: "livre", metas: "livre", delivery: "livre", vinhos: "livre", saude: "sob_demanda", cofre: "nunca", contatinhos: "nunca" };
   const permitido = (m) => POLITICA[m] === "livre";
 
   // listas do assistente (26/11/2026; mesmas regras de app/ia/listas_ia.py): consultar, anotar e marcar como feito. Nunca apaga.
-  const LISTAS = { supermercado: "Supermercado", tarefas: "Tarefas", compras: "Compras", guia_compras: "Guia de compras", presentes: "Presentes", filmes: "Filmes e séries", bucket: "Bucket list", metas: "Metas", delivery: "Delivery" };
+  const LISTAS = { supermercado: "Supermercado", tarefas: "Tarefas", compras: "Compras", guia_compras: "Guia de compras", presentes: "Presentes", filmes: "Filmes e séries", bucket: "Bucket list", metas: "Metas", delivery: "Delivery", vinhos: "Vinhos" };
   const FEITO = { supermercado: "comprado", tarefas: "concluída", compras: "comprado", filmes: "assistido", bucket: "realizado", metas: "concluída" };
   const MAXIMO_ITENS = 30, DESTINOS = ["casa", "escritorio"];
   const T = Object.keys(Dados.TIPOS);
@@ -39,10 +39,10 @@
       descricao: "Guarda algo que vale lembrar sobre o usuário (um fato ou uma preferência). Só use quando ele pedir para lembrar ou disser algo claramente duradouro. O usuário confirma antes de gravar.",
       parametros: obj({ texto: { type: "string" }, camada: { type: "string", enum: ["fato", "preferencia"] } }, ["texto"]) },
     { nome: "consultar_lista", modulo: "listas", escrita: false,
-      descricao: "Mostra os itens de uma lista do app: supermercado (a “lista de compras” ou “lista do mercado”), tarefas, compras (as listas Casa, Escritório, Shopping, Farmácia e as criadas pelo usuário), guia_compras, presentes, filmes (e séries), bucket (bucket list), metas e delivery.",
+      descricao: "Mostra os itens de uma lista do app: supermercado (a “lista de compras” ou “lista do mercado”), tarefas, compras (as listas Casa, Escritório, Shopping, Farmácia e as criadas pelo usuário), guia_compras, presentes, filmes (e séries), bucket (bucket list), metas, delivery e vinhos (os vinhos de que ele gosta, com tipo, uva, estrelas e valor).",
       parametros: obj({ lista: { type: "string", enum: Object.keys(LISTAS) }, lista_de_compras: { type: "string", description: "Só para lista=compras: nome da lista (ex.: Casa)." }, texto: { type: "string" }, incluir_concluidos: { type: "boolean", description: "Padrão: falso." } }, ["lista"]) },
     { nome: "adicionar_na_lista", modulo: "listas", escrita: true, direta: true,
-      descricao: "Anota um ou mais itens numa lista do app. “Lista de compras” sem outro nome = supermercado. Use compras (com lista_de_compras) só quando o usuário citar Casa, Escritório, Shopping, Farmácia ou outra lista dele. Ponha todos os itens do pedido numa única chamada. Grava na hora, sem confirmação: não pergunte se pode, só diga o que anotou.",
+      descricao: "Anota um ou mais itens numa lista do app. “Lista de compras” sem outro nome = supermercado. Use compras (com lista_de_compras) só quando o usuário citar Casa, Escritório, Shopping, Farmácia ou outra lista dele. Use vinhos para guardar um vinho nos vinhos dele (comprar vinho é supermercado); o item é só o nome do vinho, e foto, valor e estrelas ele completa na tela. Ponha todos os itens do pedido numa única chamada. Grava na hora, sem confirmação: não pergunte se pode, só diga o que anotou.",
       parametros: obj({ lista: { type: "string", enum: Object.keys(LISTAS) }, itens: { type: "array", items: { type: "string" }, description: "Um texto por item, ex.: [\"Pão\", \"Leite\"]." }, lista_de_compras: { type: "string", description: "Obrigatório para lista=compras." }, destino: { type: "string", enum: DESTINOS, description: "Só supermercado; padrão casa." }, prazo: { type: "string", description: "DD/MM/AAAA. Só tarefas, bucket e metas." }, pessoa: { type: "string", description: "Só presentes: para quem é." } }, ["lista", "itens"]) },
     { nome: "marcar_item", modulo: "listas", escrita: true,
       descricao: "Marca um item como feito (comprado, tarefa ou meta concluída, filme assistido, sonho realizado) ou desfaz. Não apaga nada. O usuário precisa confirmar antes de gravar.",
@@ -89,6 +89,9 @@
     if (lista === "bucket") return Dados.bucketOrdenado("tudo").map((b) => um(b, b.titulo, b.status === "realizado", Dados.STATUS_BUCKET[b.status], b.prazo ? "prazo " + br(b.prazo) : ""));
     if (lista === "metas") return Dados.metasOrdenadas("tudo").map((m) => um(m, m.titulo, m.status === "concluida", `${m.progresso || 0}%`, m.prazo ? "prazo " + br(m.prazo) : ""));
     if (lista === "delivery") return Dados.deliveryOrdenado("tudo").map((d) => um(d, d.nome, false, Dados.SITUACOES_DELIVERY[d.situacao], d.pedir));
+    if (lista === "vinhos") return Dados.vinhosOrdenados("tudo").map((v) => um(v, v.nome, false, v.tipo ? Dados.TIPOS_VINHO[v.tipo] : "", v.uva, v.pais,
+      v.nota ? `${v.nota} estrela${v.nota > 1 ? "s" : ""}` : "", v.preco ? "R$ " + Number(v.preco).toFixed(2).replace(".", ",") : "",
+      v.onde ? "comprado em " + v.onde : "", limpar(v.notas).slice(0, 120)));
     return [];
   }
   function anotar(lista, nome, o) {                       // um item novo, com os mesmos campos que as telas gravam
@@ -102,6 +105,7 @@
     else if (lista === "bucket") novo("bucket", { titulo: nome, categoria: "experiencia", prioridade: "media", status: "desejado", prazo: o.prazo, realizado_em: "", notas: "" });
     else if (lista === "metas") novo("metas", { titulo: nome, categoria: "pessoal", status: "andamento", progresso: 0, prazo: o.prazo, concluida_em: "", notas: "" });
     else if (lista === "delivery") novo("delivery", { nome, tipo: "outro", situacao: "testar", nota: null, canal: "app", telefone: "", pedir: "", nao_pedir: "", notas: "" });
+    else if (lista === "vinhos") Dados.vinhoNovo({ nome, origem: "assistente" });
   }
 
   const IMPL = {

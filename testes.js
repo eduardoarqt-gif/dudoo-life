@@ -920,6 +920,12 @@
     Dados.adicionar("pessoas", { nome: "Marina Alves", circulo: "amigos" });
     afirmar(/para Marina Alves/.test(run("adicionar_na_lista", { lista: "presentes", itens: ["Vela"], pessoa: "marina" }).mensagem));
     afirmar(/Não achei/.test(run("adicionar_na_lista", { lista: "presentes", itens: ["Vela"], pessoa: "Zé" }).erro));
+    igual(run("adicionar_na_lista", { lista: "vinhos", itens: ["Alamos"] }).status, "criado");
+    afirmar(/Já está na lista/.test(run("adicionar_na_lista", { lista: "vinhos", itens: [" alamos "] }).erro));
+    Dados.atualizar("vinhos", Dados.itens("vinhos")[0].id, { tipo: "tinto", uva: "Malbec", pais: "Argentina", nota: 4, preco: 79.9, onde: "Giassi", notas: "ótimo com carne" });
+    igual(run("consultar_lista", { lista: "vinhos", texto: "malbec" }).itens.map((i) => [i.nome, i.detalhe]),
+      [["Alamos", "Tinto · Malbec · Argentina · 4 estrelas · R$ 79,90 · comprado em Giassi · ótimo com carne"]]);
+    afirmar(!!run("marcar_item", { lista: "vinhos", item: "Alamos" }).erro);
     ["filmes", "bucket", "metas", "delivery", "guia_compras"].forEach((l) => { igual(run("adicionar_na_lista", { lista: l, itens: ["Item " + l] }).status, "criado"); igual(run("consultar_lista", { lista: l, texto: "item " + l }).total, 1); });
     igual(run("marcar_item", { lista: "filmes", item: "Item filmes" }).status, "atualizado");
     afirmar(/Não conheço/.test(run("consultar_lista", { lista: "cofre" }).erro));
