@@ -148,8 +148,8 @@ const Precos = (function () {
     const q = quadro(), esc = x.esc, abas = x.abasListas("precos");
     if (!q || !q.itens.length) return `${abas}<p class="vazio">Ainda não sincronizou os preços — abra o Dudoo Life no computador e atualize.</p>`;
     const v = vencedor(q), rk = ranking(q);
-    const cartao = v ? `<div class="painel-vidro"><small>Mais barato no total comum${q.itens_comuns ? " · " + q.itens_comuns + " itens em todos" : ""}</small><b>${esc(v.nome)}${v.total != null ? " · " + reais(v.total) : ""}</b></div>` : "";
-    const totais = rk.length ? `<h2>Total por mercado</h2>${rk.map((r) => `<div class="linha-lugar"><div><b>${r.menor ? "🏆 " : ""}${esc(r.nome)}</b><small>${r.itens} ${r.itens === 1 ? "item" : "itens"}${r.comum != null ? " · nos itens em comum " + reais(r.comum) : ""}</small></div><b style="${r.menor ? "color:var(--acc)" : ""}">${reais(r.total)}</b></div>`).join("")}` : "";
+    const cartao = v ? `<div class="painel-vidro"><small>Mais barato no total comum${q.itens_comuns ? " · " + q.itens_comuns + " itens em comum" : ""}</small><b>${esc(v.nome)}${v.total != null ? " · " + reais(v.total) : ""}</b></div>` : "";
+    const totais = rk.length ? `<h2>Total por mercado</h2>${rk.map((r) => `<div class="linha-lugar"><div><b>${r.menor ? "🏆 " : ""}${esc(r.nome)}</b><small>${r.itens} ${r.itens === 1 ? "item" : "itens"}${r.comum != null ? " · nos itens em comum " + reais(r.comum) : Object.keys(q.total_comum).length ? " · fora da comparação" : ""}</small></div><b style="${r.menor ? "color:var(--acc)" : ""}">${reais(r.total)}</b></div>`).join("")}` : "";
     const baixo = q.abaixo_da_media.length ? `<h2>Abaixo da média</h2>${q.abaixo_da_media.map((a) => `<div class="linha-lugar"><div><b>${esc(a.nome)}</b><small>${esc(nomeMercado(q, a.mercado))} · média ${reais(a.media)}${a.economia_pct != null ? " · " + Math.round(a.economia_pct) + "% abaixo" : ""}</small></div><b>${reais(a.preco)}</b></div>`).join("")}` : "";
     const grupos = porCategoria(q).map(([c, itens]) => `<h2>${esc(c)}</h2>${itens.map((i) => {
       const m = maisBarato(i), p = m ? i.precos[m] : null;
