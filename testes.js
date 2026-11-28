@@ -958,6 +958,22 @@
     ["dudoolife.githubToken", "dudoolife.tokenIA"].forEach((k, n) => (antes[n] === null ? localStorage.removeItem(k) : localStorage.setItem(k, antes[n])));
   });
 
+  await teste("mercado por setor: organiza pelo nome, lembra a escolha e separa casa do escritório (igual ao computador)", () => {
+    const casos = { "Água com gás": "bebidas", Monster: "bebidas", Coca: "bebidas", "Bala de banana": "mercearia", "Leite condensado": "mercearia", "Molho tomate": "mercearia",
+      "Creme leite": "mercearia", Nescau: "mercearia", "Café preto": "mercearia", "Limão": "hortifruti", "Limões": "hortifruti", Ovo: "hortifruti", Banana: "hortifruti", "Pão": "padaria",
+      "Pães": "padaria", Leite: "laticinios", "Peito peru": "laticinios", "Peito de frango": "acougue", "Água sanitária": "limpeza", "Papel toalha": "limpeza",
+      "Papel higiênico": "higiene", "Creme dental": "higiene", "Parafuso": "outros" };
+    igual(Object.entries(casos).filter(([n, s]) => Dados.secaoPeloNome(n) !== s).map(([n]) => n + "=" + Dados.secaoPeloNome(n)), []);
+    Dados.itens("supermercado").forEach((i) => Dados.remover("supermercado", i.id)); Dados.itens("mercado_habituais").forEach((i) => Dados.remover("mercado_habituais", i.id));
+    const A = (nome, destino = "casa") => Dados.adicionar("supermercado", { nome, quantidade: "", secao: "outros", comprado: false, origem: "", destino });
+    A("Coca"); A("Banana"); const mel = A("Mel"); A("Monster"); A("Banana", "escritorio");
+    const vista = () => Dados.mercadoPorSetor(true).map(([d, s, l]) => d + "/" + s + ":" + l.map((i) => i.nome).join(","));
+    igual(vista(), ["casa/hortifruti:Banana", "casa/mercearia:Mel", "casa/bebidas:Coca,Monster", "escritorio/hortifruti:Banana"]);
+    Dados.definirSecao(mel.id, "higiene"); afirmar(vista().includes("casa/higiene:Mel"));
+    Dados.remover("supermercado", mel.id); A("mel"); afirmar(vista().includes("casa/higiene:mel"));                    // lembrou pelo nome
+    Dados.definirSecao(Dados.itens("supermercado").find((i) => i.nome === "mel").id, "outros"); afirmar(vista().includes("casa/mercearia:mel"));
+  });
+
   await teste("país das cidades: lista as que faltam e define só os lugares sem país", () => {
     Dados.adicionar("lugares", { nome: "A", categoria: "outro", cidade: "Urubici", pais: "", status: "quero_conhecer" });
     Dados.adicionar("lugares", { nome: "B", categoria: "outro", cidade: "urubici", pais: "", status: "quero_conhecer" });

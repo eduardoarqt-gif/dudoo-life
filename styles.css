@@ -277,6 +277,10 @@ main:has(> .primeira){display:flex;flex-direction:column;padding-bottom:8px;}
 .primeira .abertura{flex:1 0 auto;min-height:0;}
 .primeira .abertura .vao{min-height:40px;}
 .primeira .atalhos{margin-bottom:0;}
+/* lista de mercado por setor (28/11/2026) */
+h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--sec);margin:18px 0 2px;}
+/* segurar o dedo no menu não abre o "Copiar / Pesquisar" do iPhone */
+.abas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .sem-voz{display:block;margin-top:6px;font-size:12px;color:var(--erro)}
 .preco-menor{flex:none;background:transparent;border:0;color:var(--ok,#9fe0a8);text-align:right;line-height:1.15;padding:2px 4px;cursor:pointer;touch-action:manipulation}.preco-menor b{display:block;font-size:15px;font-weight:600;white-space:nowrap}.preco-menor small{display:block;font-size:11px;color:var(--ter);white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
 /* tela de quem não é o dono (trava.js) */

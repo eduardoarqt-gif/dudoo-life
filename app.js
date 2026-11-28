@@ -391,23 +391,23 @@
 
   const reais = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function telaMercado() {
-    const grupos = Dados.mercadoPorDestino(true);
-    const faltam = grupos.reduce((n, g) => n + g[1].length, 0), gasto = Dados.gastoMercadoDoMes().total;
+    const grupos = Dados.mercadoPorSetor(true), doisDestinos = new Set(grupos.map((g) => g[0])).size > 1;
+    const faltam = grupos.reduce((n, g) => n + g[2].length, 0), gasto = Dados.gastoMercadoDoMes().total;
     const menores = Precos.menoresDe(Precos.quadro());                    // menor preço já achado de cada item (26/11/2026)
     const guia = Dados.guiaOrdenado("tudo");                              // produto aprovado (👍) no guia aparece embaixo do item
     const guiaDe = (i) => { const l = Precos.doGuia(i.nome, guia, menores); return l.slice(0, 3).map((g) => `<button class="do-guia" data-acao="ver-guia" data-id="${i.id}" data-g="${g.id}" aria-label="Produto do guia de compras"><span>👍 ${esc(g.titulo)}</span>${g.fonte ? `<b>${reais(g.preco)}</b>` : "<em>sem preço</em>"}${g.mercado_nome ? `<em>${esc(g.mercado_nome)}</em>` : g.fonte === "guia" ? "<em>anotado no guia</em>" : ""}</button>`).join("") + (l.length > 3 ? `<small>+${l.length - 3} no guia</small>` : ""); };
     const precoDe = (i) => { if (Precos.doGuia(i.nome, guia, menores).length) return ""; const m = Precos.menorPara(i.nome, menores); return m ? `<button class="preco-menor" data-acao="ver-menor" data-id="${i.id}" aria-label="Menor preço já achado"><b>${reais(m.preco)}</b><small>${esc(m.mercado_nome || m.mercado)}</small></button>` : ""; };
-    const secoes = grupos.map(([s, itens]) => (grupos.length > 1 ? `<h2>${s === "escritorio" ? "🏢 " : "🏠 "}${esc(Dados.DESTINOS_MERCADO[s])}</h2>` : "") + `<div data-ordenavel="supermercado">` + itens.map((i) =>
+    const secoes = grupos.map(([s, setor, itens], n) => (doisDestinos && (!n || grupos[n - 1][0] !== s) ? `<h2>${s === "escritorio" ? "🏢 " : "🏠 "}${esc(Dados.DESTINOS_MERCADO[s])}</h2>` : "") + `<h3 class="setor">${esc(Dados.SECOES[setor])}</h3><div data-ordenavel="supermercado">` + itens.map((i) =>
       `<div class="linha-lugar item-mercado ord" data-id="${i.id}"><span class="alca" aria-label="Arrastar">⠿</span>
         <input type="checkbox" data-acao="alternar-item" data-id="${i.id}" aria-label="Comprei: tirar da lista">
-        <div><b>${esc(i.nome)}</b>${i.quantidade || i.origem ? `<small>${esc(i.quantidade || "")}${i.quantidade && i.origem ? " · " : ""}${i.origem ? "da receita " + esc(i.origem) : ""}</small>` : ""}${guiaDe(i)}</div>
+        <div data-acao="setor-item" data-id="${i.id}" title="Toque para mudar o setor"><b>${esc(i.nome)}</b>${i.quantidade || i.origem ? `<small>${esc(i.quantidade || "")}${i.quantidade && i.origem ? " · " : ""}${i.origem ? "da receita " + esc(i.origem) : ""}</small>` : ""}${guiaDe(i)}</div>
         ${precoDe(i)}
         <button class="link" data-acao="mover-item" data-id="${i.id}" data-d="${i.destino === "escritorio" ? "casa" : "escritorio"}" aria-label="${i.destino === "escritorio" ? "Mover para a lista de casa" : "Mover para a lista do escritório"}">${i.destino === "escritorio" ? "🏠" : "🏢"}</button>
         <button class="link perigo" data-acao="excluir" data-col="supermercado" data-id="${i.id}">Excluir</button></div>`).join("") + `</div>`).join("");
     return `${abasListas("mercado")}
       <div class="linha-titulo"><button class="btn p" data-acao="registrar-compra-mercado">Registrar compra</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn" data-acao="ir-precos">Preços</button><button class="btn" data-acao="ir-guia">Guia de compras</button><button class="btn" data-acao="gastos-mercado">Gastos</button></div>
-      <p class="peq">${faltam} para comprar${gasto ? " · gasto do mês: " + reais(gasto) : ""} · marque o item para tirar da lista · segure e arraste para mudar a ordem</p>
+      <p class="peq">${faltam} para comprar${gasto ? " · gasto do mês: " + reais(gasto) : ""} · marque o item para tirar da lista · toque no nome para mudar o setor · segure e arraste para mudar a ordem</p>
       <div class="entrada"><input id="novoItem" placeholder="${destinoNovo === "escritorio" ? "Adicionar item do escritório…" : "Adicionar item…"}" autocapitalize="sentences">
         <button class="btn padrao" data-acao="lista-padrao" aria-label="Lista padrão" title="Lista padrão">★</button>
         <button class="btn ${destinoNovo === "escritorio" ? "p" : "padrao"}" data-acao="destino-novo" aria-pressed="${destinoNovo === "escritorio"}" aria-label="Item do escritório" title="${destinoNovo === "escritorio" ? "Os novos itens vão para a lista do escritório (toque para voltar a casa)" : "Toque para adicionar itens do escritório"}">🏢</button>
@@ -1140,6 +1140,14 @@
       }
       case "alternar-item": Dados.remover("supermercado", d.id); desenhar(); sincronizar("supermercado"); break;
       case "mover-item": Dados.moverItemMercado(d.id, d.d); desenhar(); sincronizar("supermercado"); break;
+      case "setor-item": {
+        const i = Dados.itens("supermercado").find((x) => x.id === d.id); if (!i) break;
+        const atualS = i.secao && i.secao !== "outros" ? i.secao : "outros", agoraS = Dados.SECOES[Dados.secaoDe(i)];
+        const chips = [["outros", "Automático"]].concat(Object.entries(Dados.SECOES).filter(([k]) => k !== "outros"))
+          .map(([k, n]) => `<button class="chip ${k === atualS ? "on" : ""}" data-acao="salvar-setor" data-id="${i.id}" data-s="${k}">${esc(n)}</button>`).join("");
+        abrirFolha(`<h2>${esc(i.nome)}</h2><p class="peq">Está em <b>${esc(agoraS)}</b>. Escolha o setor; o app lembra para a próxima vez.</p><div class="chips">${chips}</div><button class="link" data-acao="fechar" type="button">Cancelar</button>`); break;
+      }
+      case "salvar-setor": Dados.definirSecao(d.id, d.s); fecharFolha(); desenhar(); sincronizar("supermercado"); sincronizar("mercado_habituais"); break;
       case "destino-novo": destinoNovo = destinoNovo === "escritorio" ? "casa" : "escritorio"; desenhar(); { const n = $("#novoItem"); if (n) n.focus(); } break;
       case "add-item": adicionarItemMercado(); break;
       case "lista-padrao": folhaListaPadrao(); break;

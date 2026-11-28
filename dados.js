@@ -19,6 +19,31 @@
   const RECORRENCIAS = { nenhuma: "Não repete", diaria: "Todo dia", semanal: "Toda semana", mensal: "Todo mês", anual: "Todo ano" };
   const SECOES = { hortifruti: "Hortifrúti", acougue: "Açougue e peixes", padaria: "Padaria", laticinios: "Laticínios e frios",
     mercearia: "Mercearia", bebidas: "Bebidas", limpeza: "Limpeza", higiene: "Higiene", outros: "Outros" };
+  // 28/11/2026: a lista de mercado se organiza sozinha por setor (mesma tabela e regra de listas_service.secao_pelo_nome)
+  const PALAVRAS_SECAO = {
+    "hortifruti": "abacate,abacaxi,abobora,abobrinha,acelga,agriao,aipim,alface,alho,alho poro,ameixa,banana,batata,batata doce,bergamota,berinjela,beterraba,brocoli,caju,caqui,cebola,cebolinha,cenoura,cheiro verde,chuchu,coco,couve,couve flor,espinafre,figo,fruta,gengibre,goiaba,hortela,inhame,jilo,kiwi,laranja,legume,limao,maca,mamao,mandioca,mandioquinha,manga,manjericao,maracuja,melancia,melao,mexerica,moranga,morango,nectarina,ovo,pepino,pera,pessego,pimentao,quiabo,rabanete,repolho,rucula,salada,salsa,salsinha,tangerina,tomate,uva,vagem,verdura",
+    "padaria": "baguete,bisnaga,bisnaguinha,bolo,croissant,cuca,pao,pao alho,pao queijo,rosca,sonho,torrada",
+    "acougue": "acem,alcatra,asa,bife,bisteca,camarao,carne,carne moida,chester,contra file,coracao,costela,coxa,coxao,cupim,file,fraldinha,frango,hamburguer,isca,lagarto,linguica,lombo,maminha,moida,musculo,panceta,patinho,peixe,pernil,peru,picanha,porco,salmao,salsichao,sobrecoxa,suino,tilapia",
+    "laticinios": "apresuntado,bacon,chantilly,coalhada,congelado,cream cheese,danone,empanado,frio,iogurte,lasanha,leite,leite fermentado,manteiga,margarina,mortadela,mucarela,mussarela,nata,nugget,parmesao,peito peru,pizza,polpa,presunto,queijo,requeijao,ricota,salame,salsicha,sorvete,yakult,yopro",
+    "mercearia": "achocolatado,acucar,adocante,amendoim,amido,arroz,atum,aveia,azeite,azeitona,bala,barra,batata palha,biscoito,bolacha,bombom,cafe,caldo,canela,capsula,castanha,catchup,cereal,cha,chocolate,coco ralado,conserva,creme avela,creme leite,doce,doce leite,ervilha,espaguete,extrato,farinha,farofa,feijao,fermento,filtro cafe,fuba,gelatina,geleia,granola,ketchup,lamen,leite coco,leite condensado,leite po,macarrao,maionese,maisena,massa,massa pastel,mel,milho,miojo,molho,mostarda,nescau,noz,nutella,oleo,oregano,palmito,panetone,pao ralado,pimenta,pipoca,polvilho,pudim,sal,salgadinho,sardinha,shoyu,sopa,sucrilho,suco po,tapioca,tempero,toddy,uva passa,vinagre,wafer,whey",
+    "bebidas": "agua,agua coco,agua gas,agua tonica,aperol,campari,cachaca,cerveja,cha gelado,champagne,chopp,coca,coca cola,energetico,espumante,fanta,gatorade,gelo,gin,guarana,isotonico,kombucha,licor,monster,nectar,pepsi,red bull,redbull,refri,refrigerante,rum,soda,sprite,suco,tequila,tonica,uisque,vinho,vodka,whisky",
+    "limpeza": "agua sanitaria,alcool,alvejante,amaciante,bombril,candida,cif,desinfetante,desodorizador,detergente,esponja,filme pvc,fosforo,guardanapo,inseticida,lava louca,lava roupa,limpador,lixo,multiuso,omo,palha aco,pano,papel aluminio,papel manteiga,papel toalha,pedra sanitaria,rodo,sabao,saco lixo,sanitaria,tira mancha,vanish,vassoura,veja,vela,ype",
+    "higiene": "absorvente,algodao,aparelho barbear,band aid,barbear,colgate,condicionador,cotonete,creme cabelo,creme dental,curativo,desodorante,dove,enxaguante,escova,escova dente,fio dental,fralda,gel cabelo,hidratante,lenco umedecido,papel higienico,pasta dente,protetor solar,repelente,rexona,sabonete,shampoo,xampu"
+  };
+  const SEM_PESO = new Set(["de", "da", "do", "das", "dos", "com", "sem", "em", "para", "e", "a", "o", "tipo"]);
+  const singular = (p) => { for (const [fim, troca] of [["oes", "ao"], ["aes", "ao"], ["ais", "al"], ["eis", "el"]]) if (p.length > 3 && p.endsWith(fim)) return p.slice(0, -fim.length) + troca; return p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p; };
+  const palavrasDe = (t) => normalizar(t).replace(/[^a-z0-9]+/g, " ").split(" ").filter((p) => p && !SEM_PESO.has(p)).map(singular);
+  let frasesSecao = null;
+  function secaoPeloNome(nome) {
+    if (!frasesSecao) frasesSecao = Object.entries(PALAVRAS_SECAO).flatMap(([s, frases]) => frases.split(",").map((f) => [palavrasDe(f), s]));
+    const palavras = palavrasDe(nome); let melhor = null;
+    for (const [frase, secao] of frasesSecao) {
+      for (let n = 0; frase.length && n + frase.length <= palavras.length; n++) {
+        if (frase.every((p, k) => palavras[n + k] === p) && (!melhor || n < melhor.n || (n === melhor.n && frase.length > melhor.t))) melhor = { n, t: frase.length, secao };
+      }
+    }
+    return melhor ? melhor.secao : "outros";
+  }
   // Receitas, filmes e bucket list (mesmos campos e regras de listas_service.py)
   const CATEGORIAS_RECEITA = { prato: "Prato principal", massa: "Massas", carne: "Carnes", peixe: "Peixes e frutos do mar", salada: "Saladas",
     sopa: "Sopas", sobremesa: "Sobremesas", lanche: "Lanches", bebida: "Bebidas", drink: "Drinks e coquetéis", outro: "Outras" };
@@ -333,6 +358,26 @@
         this.atualizar("mercado_habituais", h.id, { usos: (h.usos || 0) + 1, ultimo: this.agora() }); novos++;
       });
       return novos;
+    },
+    secaoPeloNome,
+    secoesEscolhidas() { const r = {}; this.itens("mercado_habituais").forEach((h) => { if (SECOES[h.secao] && h.secao !== "outros") r[normalizar(h.nome)] = h.secao; }); return r; },
+    // o setor do item: o escolhido nele; senão o que já foi escolhido para esse nome; senão pelo nome
+    secaoDe(i, escolhidas) { return SECOES[i.secao] && i.secao !== "outros" ? i.secao : (escolhidas || this.secoesEscolhidas())[normalizar(i.nome)] || secaoPeloNome(i.nome); },
+    // [[casa|escritorio, setor, itens]] na ordem do mercado; dentro do setor vale a ordem arrastada
+    mercadoPorSetor(soFaltam) {
+      const escolhidas = this.secoesEscolhidas();
+      return this.mercadoPorDestino(soFaltam).flatMap(([destino, itens]) => {
+        const g = {}; itens.forEach((i) => { const s = this.secaoDe(i, escolhidas); (g[s] = g[s] || []).push(i); });
+        return Object.keys(SECOES).filter((s) => g[s]).map((s) => [destino, s, g[s]]);
+      });
+    },
+    definirSecao(id, secao) {                          // "outros" = voltar ao automático (e esquecer a escolha deste nome)
+      const i = this.itens("supermercado").find((x) => x.id === id); if (!i || !SECOES[secao]) return null;
+      const valor = secao === "outros" ? "" : secao;
+      let h = this.itens("mercado_habituais").find((k) => normalizar(k.nome) === normalizar(i.nome));
+      if (!h && valor) h = this.registrarHabitual(i.nome, i.destino);
+      if (h && (h.secao || "") !== valor) this.atualizar("mercado_habituais", h.id, { secao: valor });
+      return this.atualizar("supermercado", id, { secao });
     },
     moverItemMercado(id, destino) { return DESTINOS_MERCADO[destino] ? this.atualizar("supermercado", id, { destino }) : null; },
     alternarItemMercado(id) {
