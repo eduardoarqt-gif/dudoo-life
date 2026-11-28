@@ -343,6 +343,20 @@
     afirmar(!Pessoal.categoriasCont().some((c) => c.id === amigos.id));
   });
 
+  await teste("contatinhos: link do perfil colado vira @ (mesma regra do computador)", () => {
+    for (const colado of ["@ana.souza", "ana.souza", "https://www.instagram.com/ana.souza", "https://www.instagram.com/ana.souza?igsh=MzRlODBiNWFlZA==",
+      "https://instagram.com/ana.souza/", "instagram.com/ana.souza/?hl=pt-br", "www.instagram.com/@ana.souza", "HTTPS://WWW.INSTAGRAM.COM/ana.souza",
+      "https://www.instagram.com/_u/ana.souza/", "https://www.instagram.com/stories/ana.souza/3141592653/", "https://instagr.am/ana.souza", "https://ig.me/m/ana.souza",
+      "Veja este perfil https://www.instagram.com/ana.souza?utm_source=qr", "https://www.instagram.com/ana.souza/reel/C1a2b3/"]) {
+      igual(Pessoal.usuarioInstagram(colado), { usuario: "ana.souza", erro: "" }, colado);
+    }
+    igual(Pessoal.usuarioInstagram(""), { usuario: "", erro: "" });
+    for (const ruim of ["https://www.instagram.com/p/C1a2b3/", "https://www.instagram.com/reel/C1a2b3/?igsh=x", "https://www.instagram.com/share/abc", "https://www.instagram.com/",
+      "https://exemplo.com/ana", "ana souza", "a".repeat(31)]) {
+      const r = Pessoal.usuarioInstagram(ruim); afirmar(r.erro && !r.usuario, ruim);
+    }
+  });
+
   await teste("contatinhos: nome da miniatura é o mesmo do computador", () => {
     igual(Pessoal.nomeMini("abc123def456.png"), "abc123def456.jpg");
     igual(Pessoal.nomeMini("a.b.jpeg"), "a.b.jpg");

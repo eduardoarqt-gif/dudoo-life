@@ -221,6 +221,7 @@ html,body,*{touch-action:manipulation}
 .kv-ficha small{color:var(--ter);font-size:12.5px;}
 
 .dica-campo{display:block;color:var(--ter);font-size:12px;margin-top:4px;}
+.arroba{display:block;width:max-content;max-width:100%;margin:0 auto 12px;text-decoration:none;}.arroba[hidden]{display:none;}
 
 .aniv-tela{position:fixed;inset:0;z-index:9999;background:rgba(14,13,12,.92);display:flex;align-items:center;justify-content:center;}
 .aniv-canvas{position:absolute;inset:0;width:100%;height:100%;}

@@ -331,6 +331,41 @@ const Pessoal = (function () {
   }
 
   // ---- Contatinhos (privado)
+  // do que for colado (@, nome solto ou link do perfil) fica só o usuário: mesma regra do computador (usuario_instagram)
+  const ERRO_ARROBA = "O @ do Instagram aceita só letras, números, ponto e sublinhado (até 30).";
+  const ERRO_LINK_SEM_PERFIL = "Esse link não é de um perfil. Abra o perfil no Instagram, copie o link e cole aqui (ou digite o @).";
+  const LINK_INSTAGRAM = /(?:^|\s|\/\/)(?:www\.|m\.)?(?:instagram\.com|instagr\.am|ig\.me\/m(?=\/))(?=[/?#\s]|$)([^\s?#]*)/i;
+  const NAO_E_PERFIL = ["p", "reel", "reels", "tv", "explore", "share", "s", "direct", "accounts", "highlights"];
+  function usuarioInstagram(valor) {                      // → { usuario, erro }
+    const texto = String(valor || "").trim(), link = texto.match(LINK_INSTAGRAM);
+    let usuario = texto.replace(/^\/+|\/+$/g, "");
+    if (link) {
+      let partes = link[1].split("/").filter(Boolean);
+      if (partes.length && ["_u", "stories"].includes(partes[0].toLowerCase())) partes = partes.slice(1);
+      if (!partes.length || NAO_E_PERFIL.includes(partes[0].toLowerCase())) return { usuario: "", erro: ERRO_LINK_SEM_PERFIL };
+      usuario = partes[0];
+    }
+    usuario = usuario.replace(/^@+/, "").trim();
+    if ((usuario || link) && !/^[A-Za-z0-9._]{1,30}$/.test(usuario)) return { usuario: "", erro: ERRO_ARROBA };
+    return { usuario, erro: "" };
+  }
+  const urlPerfil = (usuario) => "https://instagram.com/" + usuario;
+  // link colado vira @ na hora; o @ no alto da ficha acompanha o campo e abre o Instagram
+  function ligarInstagram() {
+    const campoInsta = x.$("#cInsta"), atalho = x.$("#cInstaAbrir"); if (!campoInsta || !atalho) return;
+    const conferir = (converter) => {
+      const r = usuarioInstagram(campoInsta.value), aviso = x.$("#fErro");
+      if (converter) {
+        if (r.erro) aviso.textContent = r.erro; else if ([ERRO_ARROBA, ERRO_LINK_SEM_PERFIL].includes(aviso.textContent)) aviso.textContent = "";
+        if (r.usuario && LINK_INSTAGRAM.test(campoInsta.value)) campoInsta.value = "@" + r.usuario;
+      }
+      atalho.hidden = !r.usuario; atalho.textContent = r.usuario ? `@${r.usuario} ↗` : "";
+      if (r.usuario) atalho.setAttribute("href", urlPerfil(r.usuario)); else atalho.removeAttribute("href");
+    };
+    campoInsta.addEventListener("input", (ev) => conferir(String(ev.inputType || "").startsWith("insertFrom")));      // colar/arrastar
+    campoInsta.addEventListener("change", () => conferir(true));
+    conferir(false);
+  }
   function corpoContatinhos() {
     const h = hoje();
     const cats = categoriasCont(), nomes = Object.fromEntries(cats.map((c) => [c.id, c.nome]));
@@ -349,25 +384,26 @@ const Pessoal = (function () {
   function formContatinho(c) {
     const marcadas = c ? categoriasDe(c) : (categoriasCont().some((k) => k.id === "conversando") ? ["conversando"] : []);
     x.abrirFolha(`<h2>${c ? "Editar contatinho" : "Novo contatinho"}</h2>${c && c.foto ? `<img class="foto-contatinho" data-pasta="contatinhos_fotos" data-arq="${x.esc(nomeMini(c.foto))}" alt="">` : ""}
+      <a id="cInstaAbrir" class="btn arroba" target="_blank" rel="noopener noreferrer" title="Abre o perfil no Instagram" hidden></a>
       ${campo("cApelido", "Apelido", c && c.apelido)}
       <div class="duas">${campo("cOnde", "Onde conheci", c && c.onde_conheci)}<div class="campo-estrelas"><span>Nota</span>${x.estrelasHtml("cNota", c && c.nota)}</div></div>
       <div class="cats-form"><small>Categorias (pode marcar várias)</small>${categoriasCont().map((k) => `<label><input type="checkbox" class="cCat" value="${k.id}" ${marcadas.includes(k.id) ? "checked" : ""}> ${x.esc(k.nome)}</label>`).join("")}</div>
-      <div class="duas">${campo("cInsta", "Instagram (@)", c && c.instagram, 'autocapitalize="none"')}</div>
+      <label>Instagram (@ ou link do perfil)<input id="cInsta" value="${x.esc(c && c.instagram ? "@" + c.instagram : "")}" placeholder="@usuario ou cole o link" autocapitalize="none" autocorrect="off" spellcheck="false"><small class="dica-campo">Cole o link do perfil que ele vira @. O @ no alto da ficha abre o Instagram.</small></label>
       <div class="duas">${campo("cUlt", "Última conversa", c && br(c.ultima_conversa), 'inputmode="numeric" placeholder="DD/MM/AAAA"')}${campo("cProx", "Próximo encontro", c && br(c.proximo_encontro), 'inputmode="numeric" placeholder="DD/MM/AAAA"')}</div>
       ${area("cPos", "Pontos positivos", c && c.positivos)}${area("cAt", "Pontos de atenção (red flags)", c && c.atencao)}${area("cNotas", "Anotações", c && c.notas)}
       ${rodapeForm("salvar-contatinho", c && c.id, "contatinhos")}`);
+    ligarInstagram();
     hidratar();
   }
   function salvarContatinho(id) {
     const err = (t) => { x.$("#fErro").textContent = t; return false; };
     const apelido = x.$("#cApelido").value.trim().replace(/\s+/g, " "); if (!apelido) return err("Dê um apelido (não precisa ser o nome verdadeiro).");
-    let insta = x.$("#cInsta").value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^\/+|\/+$/g, "").replace(/^@/, "").trim();
-    if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta)) return err("O @ do Instagram aceita só letras, números, ponto e sublinhado (até 30).");
+    const insta = usuarioInstagram(x.$("#cInsta").value); if (insta.erro) return err(insta.erro);
     const datas = {}; for (const [k, i, r] of [["ultima_conversa", "#cUlt", "A última conversa"], ["proximo_encontro", "#cProx", "O encontro"]]) {
       const b = x.$(i).value.trim(); datas[k] = b ? Dados.brParaISO(b) : ""; if (b && !datas[k]) return err(`${r} precisa estar em DD/MM/AAAA.`);
     }
     const cats = [...document.querySelectorAll(".cCat:checked")].map((i) => i.value);
-    const campos = Object.assign({ apelido, onde_conheci: x.$("#cOnde").value.trim(), categorias: cats, status: cats[0] || "", nota: x.lerNota("#cNota"), instagram: insta,
+    const campos = Object.assign({ apelido, onde_conheci: x.$("#cOnde").value.trim(), categorias: cats, status: cats[0] || "", nota: x.lerNota("#cNota"), instagram: insta.usuario,
       positivos: x.$("#cPos").value.trim(), atencao: x.$("#cAt").value.trim(), notas: x.$("#cNotas").value.trim() }, datas);
     if (id) Dados.atualizar("contatinhos", id, campos); else Dados.adicionar("contatinhos", Object.assign({ foto: "" }, campos));
     return true;
@@ -581,5 +617,5 @@ const Pessoal = (function () {
   const buscar = (v) => { buscaPresente = v; x.desenhar(); };
   const adicionarRapido = () => adicionarRapidoPresente();
   const fechar = () => { abaPessoas = "pessoas"; trancar(); };          // saiu pro menu: volta pra aba Pessoas e tranca
-  return { buscar, adicionarRapido, liberado, telaTrancada, iniciar, tela, acao, fechar, graficoLinha, hidratar, enviarPendentes, TELAS, parseAniversario, formatarAniversario, proximosAniversarios, paraReencontrar, resumoMedida, numeroBR, diasEntre, CIRCULOS, STATUS_CONT, categoriasCont, categoriasDe, nomeMini, filtrarContatinhos, apagarCategoriaCont };
+  return { buscar, adicionarRapido, liberado, telaTrancada, iniciar, tela, acao, fechar, graficoLinha, hidratar, enviarPendentes, TELAS, parseAniversario, formatarAniversario, proximosAniversarios, paraReencontrar, resumoMedida, numeroBR, diasEntre, CIRCULOS, STATUS_CONT, categoriasCont, categoriasDe, nomeMini, filtrarContatinhos, apagarCategoriaCont, usuarioInstagram };
 })();
