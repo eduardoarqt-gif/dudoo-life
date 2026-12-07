@@ -73,7 +73,7 @@ h1{font-size:30px;font-weight:500;margin:4px 0 12px;}h2{font-size:17px;font-weig
 
 /* ===== visual "Vidro sobre foto" (opção C, 14/10/2026) ===== */
 :root{--bg:#0e1626;--card:rgba(255,255,255,.14);--card2:rgba(255,255,255,.24);--line:rgba(255,255,255,.28);
-  --ink:#fff;--sec:rgba(255,255,255,.82);--ter:rgba(255,255,255,.62);--acc:#fff;--acc2:#fff;--ok:#9fe0a8;--erro:#ffb59a;}
+  --ink:#fff;--sec:rgba(255,255,255,.82);--ter:rgba(255,255,255,.62);--acc:#fff;--acc2:#fff;--ok:#9fe0a8;--erro:#ffb59a;--alerta:#ffd37a;}
 html,body{background:var(--bg);}
 .fundo{position:fixed;inset:0;z-index:0;background:#0e1626 var(--foto) calc(var(--fx,.5) * 100%) calc(var(--fy,.5) * 100%)/cover no-repeat;transition:filter .4s,transform .4s;}
 .fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,15,30,.38) 0%,rgba(10,15,30,0) 34%,rgba(10,15,30,0) 56%,rgba(10,15,30,.62) 100%);}
@@ -292,3 +292,7 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .trava form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;text-align:center;}
 .trava input{font-size:16px;padding:12px;border-radius:10px;border:1px solid #4a463d;background:#1f1e1a;color:inherit;}
 .trava small{min-height:1.4em;opacity:.8;}
+[data-combo] + input{margin-top:8px;}input[hidden]{display:none!important;}
+.ex-cartao{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}.ex-cartao small{color:var(--sec);font-size:12.5px;display:block}
+.ex-topo{display:flex;justify-content:space-between;gap:10px}.ex-topo b{font-weight:500}.ex-alto{color:var(--erro)}.ex-baixo{color:var(--alerta)}
+.ex-tabela{width:100%;border-collapse:collapse;font-size:13px}.ex-tabela th{text-align:left;color:var(--sec);font-weight:400}.ex-tabela th,.ex-tabela td{padding:6px 4px;border-bottom:1px solid var(--line)}

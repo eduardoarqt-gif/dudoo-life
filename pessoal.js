@@ -87,28 +87,31 @@ const Pessoal = (function () {
   }
 
   // Gráfico de linha da evolução (SVG): grade com valores, linha, pontos, último valor em destaque e datas do começo/meio/fim
-  function graficoLinha(pontos, unidade) {
+  function graficoLinha(pontos, unidade, opc = {}) {
     if (!pontos.length) return '<p class="vazio">Sem registros neste período.</p>';
-    const W = 340, H = 210, esq = 40, dir = 14, topo = 16, base = H - 28, fmt = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+    const W = 340, H = 210, esq = 40, dir = 14, topo = 16, base = H - 28, fmt = opc.formatar || ((v) => String(Math.round(v * 10) / 10).replace(".", ","));
+    const [fMin, fMax] = opc.faixa || [], corEstado = { alto: "var(--erro)", baixo: "var(--alerta)" };
     const valores = pontos.map((p) => p[1]);
-    let menor = Math.min(...valores), maior = Math.max(...valores); const folga = (maior - menor) * 0.12 || Math.max(Math.abs(maior) * 0.02, 0.5);
+    const limites = [fMin, fMax].filter((v) => v != null);                     // a faixa do laboratório entra na escala
+    let menor = Math.min(...valores, ...limites), maior = Math.max(...valores, ...limites); const folga = (maior - menor) * 0.12 || Math.max(Math.abs(maior) * 0.02, 0.5);
     menor -= folga; maior += folga;
     const ey = (v) => base - ((v - menor) / (maior - menor)) * (base - topo);
     const dia = (iso) => Date.parse(iso + "T12:00:00") / 86400000, d0 = dia(pontos[0][0]), d1 = dia(pontos[pontos.length - 1][0]);
     const ex = (iso) => (d1 === d0 ? (esq + W - dir) / 2 : esq + ((dia(iso) - d0) / (d1 - d0)) * (W - dir - esq));
     let grade = "";
     for (let i = 0; i < 4; i++) { const v = menor + ((maior - menor) * i) / 3, y = ey(v);
-      grade += `<line x1="${esq}" y1="${y}" x2="${W - dir}" y2="${y}" stroke="currentColor" stroke-opacity=".16"/><text x="${esq - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">${fmt(v)}</text>`; }
+      grade += `<line x1="${esq}" y1="${y}" x2="${W - dir}" y2="${y}" stroke="currentColor" stroke-opacity=".16"/><text x="${esq - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">${fmt(Math.abs(v) >= 10 ? Math.round(v * 10) / 10 : v)}</text>`; }
+    const banda = limites.length ? `<rect class="faixa" x="${esq}" y="${ey(fMax != null ? fMax : maior)}" width="${W - dir - esq}" height="${Math.max(ey(fMin != null ? fMin : menor) - ey(fMax != null ? fMax : maior), 1)}" fill="var(--ok)" fill-opacity=".22"/>` : "";
     const xs = pontos.map((p) => ex(p[0])), ys = valores.map(ey);
     const linha = pontos.length > 1 ? `<polyline points="${xs.map((x0, k) => x0.toFixed(1) + "," + ys[k].toFixed(1)).join(" ")}" fill="none" stroke="var(--acc2)" stroke-width="2" stroke-linejoin="round"/>` : "";
-    const bolas = xs.map((x0, k) => `<circle cx="${x0.toFixed(1)}" cy="${ys[k].toFixed(1)}" r="${k === xs.length - 1 ? 5 : 3}" fill="${k === xs.length - 1 ? "var(--acc)" : "var(--acc2)"}"/>`).join("");
+    const bolas = xs.map((x0, k) => `<circle cx="${x0.toFixed(1)}" cy="${ys[k].toFixed(1)}" r="${k === xs.length - 1 ? 5 : 3}" fill="${corEstado[(opc.estados || [])[k]] || (k === xs.length - 1 ? "var(--acc)" : "var(--acc2)")}"/>`).join("");
     const ult = pontos.length - 1, rot = `${fmt(valores[ult])} ${unidade || ""}`.trim(), direita = xs[ult] > W / 2;
     const textoUlt = `<text x="${Math.min(xs[ult], W - dir - 2)}" y="${Math.max(ys[ult] - 10, 12)}" text-anchor="${direita ? "end" : "start"}" font-size="12" font-weight="600" fill="currentColor" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">${String(rot).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</text>`;
     const curta = (iso) => { const [a0, m0, d2] = iso.split("-"); return `${d2}/${m0}/${a0.slice(2)}`; }, meio = new Date(((d0 + d1) / 2) * 86400000).toISOString().slice(0, 10);      // data do meio DO TEMPO (não do meio da lista)
     const datas = `<text x="${esq}" y="${base + 18}" font-size="10" fill="currentColor" fill-opacity=".6">${curta(pontos[0][0])}</text>
       <text x="${ex(meio)}" y="${base + 18}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">${curta(meio)}</text>
       <text x="${W - dir}" y="${base + 18}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">${curta(pontos[ult][0])}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="grafico-linha" role="img" aria-label="Evolução">${grade}${linha}${bolas}${textoUlt}${datas}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="grafico-linha" role="img" aria-label="Evolução">${banda}${grade}${linha}${bolas}${textoUlt}${datas}</svg>`;
   }
 
   // ------------------------------------------------------------------ Fotos de evolução (antes/depois), direto pelo app (18/10/2026)
@@ -480,7 +483,9 @@ const Pessoal = (function () {
     if (abaSaude === "exames") {
       const l = itens.filter((r) => r.tipo === "exame").sort((a, b) => b.data.localeCompare(a.data)).map((r) =>
         `<div class="linha-lugar" data-acao="editar-saude" data-id="${r.id}"><div><b>${x.esc(r.nome)}</b><small>${br(r.data)}${r.notas ? " · " + x.esc(r.notas) : ""}</small></div><span>›</span></div>`).join("");
-      return `${topo}<div class="linha-titulo"><h2>Exames</h2><div>${trancar} <button class="btn p" data-acao="nova-saude" data-t="exame">+ Exame</button></div></div>${l || '<p class="vazio">Nenhum exame.</p>'}`;
+      Exames.iniciar(x);
+      return `${topo}<div class="linha-titulo"><h2>Exames</h2><div>${trancar} <button class="btn p" data-acao="exame-novo" title="Anotar um resultado sem PDF">+ Resultado</button></div></div>${Exames.tela()}
+        <div class="linha-titulo"><h2>Outros exames e documentos</h2><button class="btn" data-acao="nova-saude" data-t="exame" title="Registro simples, sem resultado numérico">+ Outro</button></div>${l || '<p class="vazio">Nada aqui.</p>'}`;
     }
     const f = itens.filter((r) => r.tipo === "foto").sort((a, b) => b.data.localeCompare(a.data)).map((r) => `<div class="linha-lugar"><div><b>${br(r.data)}</b><small>${x.esc(r.notas || "foto no computador")}</small></div></div>`).join("");
     return `${topo}<p class="peq">As fotos de evolução ficam só no computador (aqui aparece o registro).</p>${trancar}${f || '<p class="vazio">Nenhuma foto registrada.</p>'}`;

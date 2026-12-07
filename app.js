@@ -278,7 +278,7 @@
       ${linhas || '<p class="vazio">Nenhuma viagem ainda.</p>'}`;
   }
 
-  const ctxPessoal = () => ({ abasListas, esc, $, abrirFolha, fecharFolha, desenhar, sincronizar, voltar, chipsDe, opcoesDe, opcoesNota, lerNota, estrelasHtml, abasConfig });
+  const ctxPessoal = () => ({ abasListas, esc, $, abrirFolha, fecharFolha, desenhar, sincronizar, voltar, chipsDe, opcoesDe, opcoesNota, lerNota, estrelasHtml, abasConfig, comboHtml });
   function telaMais() {
     if (Pessoal.TELAS.includes(sub)) { Pessoal.iniciar(ctxPessoal()); return Pessoal.tela(sub); }
     if (Financas.TELAS.includes(sub)) { Financas.iniciar(ctxPessoal()); return Financas.tela(); }
@@ -1025,6 +1025,16 @@
       <div class="duas"><button class="btn" data-acao="fechar">Fechar</button><button class="btn p" data-acao="editar-lugar" data-id="${esc(l.id)}">Editar</button></div>`);
   }
   const linkInstagram = (v) => { v = String(v || "").trim(); if (!v) return ""; return /^https?:/i.test(v) ? v : "https://instagram.com/" + v.replace(/^@/, ""); };
+  // Lista suspensa com as opções principais + "digitar nova" (o <datalist> não abre no iPhone). O valor fica sempre no <input id>.
+  function comboHtml(id, opcoes, valor, placeholder) {
+    const v = valor || "", naLista = !v || opcoes.includes(v);
+    return `<select data-combo="${id}"><option value="">Escolher…</option>${opcoes.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}<option value="__nova" ${naLista ? "" : "selected"}>＋ Digitar nova…</option></select><input id="${id}" placeholder="${esc(placeholder || "")}" value="${esc(v)}" autocomplete="off" ${naLista ? "hidden" : ""}>`;
+  }
+  function paisAcompanhaCidade() {
+    const pais = $("#lPais"), cidade = $("#lCidade");
+    if (pais && cidade && pais.dataset.auto === "1") pais.value = Dados.paisSugerido(cidade.value) || Dados.PAIS_PADRAO;
+  }
+
   function formLugar(l) {
     const sel = (mapa, atual) => Object.entries(mapa).map(([k, n]) => `<option value="${k}" ${k === atual ? "selected" : ""}>${n}</option>`).join("");
     const v = l || {};
@@ -1033,11 +1043,9 @@
       ${links ? `<div class="duas">${links}</div>` : ""}
       <label>Nome<input id="lNome" placeholder="Ex.: Maní" value="${esc(v.nome || "")}"></label>
       <div class="duas"><label>Categoria<select id="lCat">${sel(Dados.CATEGORIAS, v.categoria || "restaurante")}</select></label><label>Situação<select id="lSt">${sel(Dados.STATUS, v.status || "quero_conhecer")}</select></label></div>
-      <label id="lCulBloco" ${["restaurante", "delivery"].includes(v.categoria || "restaurante") ? "" : "hidden"}>Tipo de culinária<input id="lCul" list="listaCulinarias" placeholder="Japonesa, Italiana…" autocomplete="off" value="${esc(v.culinaria || "")}"></label>
-      <datalist id="listaCulinarias">${Dados.culinarias().map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-      <label>Cidade<input id="lCidade" list="listaCidades" placeholder="São Paulo" autocomplete="off" value="${esc(v.cidade || "")}"></label>
-      <datalist id="listaCidades">${Dados.cidades().map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
-      <label>País<input id="lPais" placeholder="Brasil" value="${esc(v.pais || "")}"></label>
+      <label id="lCulBloco" ${["restaurante", "delivery"].includes(v.categoria || "restaurante") ? "" : "hidden"}>Tipo de culinária${comboHtml("lCul", Dados.culinarias(), v.culinaria, "Qual culinária?")}</label>
+      <label>Cidade${comboHtml("lCidade", Dados.opcoesDeCidade(), v.cidade, "Qual cidade?")}</label>
+      <label>País<input id="lPais" placeholder="Brasil" value="${esc(l ? v.pais || "" : v.pais || Dados.PAIS_PADRAO)}" data-auto="${l || v.pais ? "0" : "1"}"></label>
       <div class="duas"><div class="campo-estrelas"><span>Minha nota</span>${estrelasHtml("lNota", v.nota, 1, true)}</div><label>Instagram<input id="lInsta" placeholder="@perfil ou link" value="${esc(v.instagram || "")}"><small class="dica-campo">Pode ser só o @perfil (ex.: @chateauduvalle) ou o link completo.</small></label></div>
       <label>Endereço<input id="lEnd" placeholder="Rua, número, bairro" value="${esc(v.endereco || "")}"></label>
       <label>Link do Google Maps<input id="lMaps" placeholder="https://maps.google.com/…" value="${esc(v.link_maps || "")}"></label>
@@ -1102,6 +1110,7 @@
     Pessoal.iniciar(ctxPessoal());
     if (Pessoal.acao(acao, d)) return;
     Abastecimentos.iniciar(ctxPessoal()); if (Abastecimentos.acao(acao, d)) return;
+    Exames.iniciar(ctxPessoal()); if (Exames.acao(acao, d)) return;
     Financas.iniciar(ctxPessoal());
     if (Financas.acao(acao, d)) return;
     Precos.iniciar(ctxPessoal());
@@ -1408,13 +1417,14 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
         const outro = Dados.lugarDuplicado(nome, cidade);
         if (outro && outro.id !== d.id) { $("#fErro").textContent = "Esse lugar já está cadastrado."; return; }
         const nota = lerNota("#lNota");
-        const pais = $("#lPais").value.trim() || Dados.paisDaCidade(cidade);
+        const auto = $("#lPais").dataset.auto === "1";           // país não digitado: acompanha a cidade
+        const pais = auto && cidade ? Dados.paisSugerido(cidade) : $("#lPais").value.trim() || Dados.paisSugerido(cidade);
         const buscarPais = !pais && cidade;
         const campos = { nome, categoria: $("#lCat").value, cidade, pais, status: $("#lSt").value, nota, notas: $("#lNotas").value.trim(), link_maps: $("#lMaps").value.trim(), endereco: $("#lEnd").value.trim().replace(/\s+/g, " "), instagram: $("#lInsta").value.trim(), culinaria: ["restaurante", "delivery"].includes($("#lCat").value) ? $("#lCul").value.trim().replace(/\s+/g, " ") : "" };
         if (d.id) Dados.atualizar("lugares", d.id, campos);
         else Dados.adicionar("lugares", Object.assign({ viagens: [] }, campos));
         fecharFolha(); desenhar(); sincronizar("lugares"); sincronizar("cidades_lugares");
-        if (buscarPais) Dados.localizarCidade(cidade).then((x) => { if (x && x.pais && Dados.definirPaisDaCidade(cidade, x.pais)) { desenhar(); sincronizar("lugares"); } });      // país vazio: acha em segundo plano
+        if (buscarPais) Dados.localizarCidade(cidade).then((x) => { const p = (x && x.pais) || (auto ? Dados.PAIS_PADRAO : ""); if (p && Dados.definirPaisDaCidade(cidade, p)) { desenhar(); sincronizar("lugares"); } });      // cidade nova: acha o país em segundo plano
         break;
       }
       case "ver-lugar": { const l = Dados.itens("lugares").find((x) => x.id === d.id); if (l) fichaLugar(l); break; }
@@ -1500,6 +1510,16 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
   });
   document.addEventListener("change", async (ev) => {
     if (ev.target.id === "falar") { falarRespostas = ev.target.checked; localStorage.setItem("dudoolife.falar", falarRespostas ? "1" : "0"); if (falarRespostas) AssistenteDudoo.Voz.liberar(); else AssistenteDudoo.Voz.parar(); return; }
+    if (ev.target.dataset && ev.target.dataset.combo) {
+      const campo = $("#" + ev.target.dataset.combo), nova = ev.target.value === "__nova";
+      campo.hidden = !nova; campo.value = nova ? "" : ev.target.value;
+      if (nova) campo.focus();
+      if (campo.id === "lCidade") paisAcompanhaCidade();
+      if (campo.id === "eAnalito") { Exames.iniciar(ctxPessoal()); Exames.escolheu(campo.value); }
+      return;
+    }
+    if (ev.target.id === "selExame") { const v = ev.target.value; ev.target.blur(); Exames.iniciar(ctxPessoal()); Exames.filtrar(v); return; }
+    if (ev.target.id === "lCidade") { paisAcompanhaCidade(); return; }
     if (ev.target.id === "lCat") { const b = $("#lCulBloco"); if (b) b.hidden = !["restaurante", "delivery"].includes(ev.target.value); return; }
     if (ev.target.id === "selCidadeLugar") { filtroCidade = ev.target.value; desenhar(); return; }
     if (ev.target.id === "fVinTipo") { const alvo = $("#fVinItem"); if (alvo) alvo.innerHTML = opcoesVinculoHtml(ev.target.value, "", ""); return; }
@@ -1515,7 +1535,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
     try { Dados.substituir("momentos", JSON.parse(await ev.target.files[0].text())); atual = "vida"; desenhar(); sincronizar("momentos"); }
     catch (e) { alert("Não consegui ler o arquivo: " + e.message); }
   });
-  document.addEventListener("input", (ev) => { if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); if (ev.target.id === "buscaVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.buscar(ev.target.value); } });
+  document.addEventListener("input", (ev) => { if (ev.target.id === "lPais") ev.target.dataset.auto = "0"; if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); if (ev.target.id === "buscaVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.buscar(ev.target.value); } });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "novoItem") { adicionarItemMercado(); return; }
   if (ev.key === "Enter" && ev.target.id === "buscaPreco") { Precos.iniciar(ctxPessoal()); Precos.pesquisarAgora(); return; }
   if (ev.key === "Enter" && ev.target.id === "novaCompra") { adicionarCompra(); return; }

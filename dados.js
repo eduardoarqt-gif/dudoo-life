@@ -1,7 +1,7 @@
 // Camada de dados do PWA — mesmo formato e mesmas regras do app desktop:
 // { versao: 1, itens: [...] }; cada item tem id, criado_em, atualizado_em e (se excluído) excluido_em.
 (function () {
-  const COLECOES = ["momentos", "lugares", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
+  const COLECOES = ["momentos", "lugares", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "exames_resultados", "exames_laudos", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
   const chave = (c) => "dudoolife." + c + ".v2";
 
   const TIPOS = {
@@ -860,6 +860,19 @@
       return { cidades: cidades.length, achadas, lugares };
     },
     CULINARIAS: ["Japonesa", "Italiana", "Brasileira", "Portuguesa", "Francesa", "Árabe", "Mexicana", "Chinesa", "Tailandesa", "Indiana", "Americana", "Pizzaria", "Hamburgueria", "Churrascaria", "Frutos do mar", "Vegetariana", "Fondue", "Contemporânea", "Outra"],
+    PAIS_PADRAO: "Brasil",
+    // cidades que já vêm na lista (mesmas do computador: lugares_service.CIDADES_PRINCIPAIS)
+    CIDADES_PRINCIPAIS: Object.assign(Object.fromEntries(["Florianópolis", "São José", "Palhoça", "Balneário Camboriú", "Curitiba", "Porto Alegre", "Gramado", "São Paulo", "Rio de Janeiro", "Belo Horizonte", "Brasília", "Salvador", "Recife", "Fortaleza"].map((c) => [c, "Brasil"])),
+      { "Buenos Aires": "Argentina", "Montevidéu": "Uruguai", "Santiago": "Chile", "Lisboa": "Portugal", "Porto": "Portugal", "Madri": "Espanha", "Barcelona": "Espanha", "Paris": "França", "Londres": "Reino Unido", "Roma": "Itália", "Milão": "Itália", "Nova York": "Estados Unidos", "Miami": "Estados Unidos", "Orlando": "Estados Unidos" }),
+    opcoesDeCidade() {
+      const vistos = new Map(this.cidades().map((c) => [normalizar(c), c]));
+      Object.keys(this.CIDADES_PRINCIPAIS).forEach((c) => { if (!vistos.has(normalizar(c))) vistos.set(normalizar(c), c); });
+      return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt", { sensitivity: "base" }));
+    },
+    paisSugerido(cidade) {
+      const k = normalizar(cidade);
+      return this.paisDaCidade(cidade) || (Object.entries(this.CIDADES_PRINCIPAIS).find(([c]) => normalizar(c) === k) || [])[1] || "";
+    },
     culinarias() {
       const vistos = new Map(this.CULINARIAS.map((c) => [normalizar(c), c]));
       for (const l of this.itens("lugares")) { const c = String(l.culinaria || "").trim().replace(/\s+/g, " "); if (c && !vistos.has(normalizar(c))) vistos.set(normalizar(c), c); }

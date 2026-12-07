@@ -390,6 +390,21 @@
     igual(Abastecimentos.analisar([l(500, 30, 180, true, "", false, null, "", "2026-11-01")]).resumo.media, null);
   });
 
+  await teste("exames: último, variação, faixa e remover laudo (mesmos números do computador)", () => {
+    afirmar(Dados.COLECOES.includes("exames_resultados") && Dados.COLECOES.includes("exames_laudos"));
+    igual([Exames.chave("HEMATÓCRITO (%)"), Exames.numeroBR("9.050"), Exames.numeroBR("4,73"), Exames.numeroBR("< 0,5")], ["hematocrito", 9050, 4.73, null]);
+    igual([Exames.numeroCurto(1.999), Exames.faixaTexto(null, 190), Exames.faixaTexto(70, 99)], ["2", "até 190", "70 a 99"]);
+    const novo = (data, valor, laudo) => Dados.adicionar("exames_resultados", Object.assign({ laudo_id: laudo, origem: "laudo" }, Exames.montar({ analito: "Colesterol total", data, valor, unidade: "mg/dL", exame: "Lipidograma", ref_max: "190" }).item));
+    novo("04/01/2024", "256", ""); novo("06/02/2024", "192", "L1");
+    const u = Exames.ultimos(Dados.itens("exames_resultados"))[0];
+    igual([u.ultimo.valor, u.anterior.valor, u.variacao_pct, Exames.estado(u.ultimo), u.ultimo.referencia, u.pontos.length], ["192", "256", -25, "alto", "até 190", 2]);
+    afirmar(Exames.montar({ analito: "", data: "01/01/2024", valor: "1" }).erro);
+    const svg = Pessoal.graficoLinha(u.pontos.map((p) => [p.data, p.numero]), "mg/dL", { faixa: [null, 190], estados: u.pontos.map(Exames.estado), formatar: Exames.numeroCurto });
+    afirmar(svg.includes('class="faixa"') && svg.includes("var(--erro)"));
+    Exames.removerLaudo("L1");
+    igual(Dados.itens("exames_resultados").map((r) => r.valor), ["256"]);
+  });
+
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {
     afirmar(Dados.COLECOES.includes("metas"));
     const a = Dados.adicionar("metas", { titulo: "Sem prazo", categoria: "pessoal", status: "andamento", progresso: 0, prazo: "", concluida_em: "", notas: "" });
