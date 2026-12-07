@@ -1,7 +1,7 @@
 // Camada de dados do PWA — mesmo formato e mesmas regras do app desktop:
 // { versao: 1, itens: [...] }; cada item tem id, criado_em, atualizado_em e (se excluído) excluido_em.
 (function () {
-  const COLECOES = ["momentos", "lugares", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "exames_resultados", "exames_laudos", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
+  const COLECOES = ["momentos", "lugares", "lugares_fotos", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "exames_resultados", "exames_laudos", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
   const chave = (c) => "dudoolife." + c + ".v2";
 
   const TIPOS = {

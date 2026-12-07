@@ -936,6 +936,7 @@
     });
     if (typeof GuardaRoupa !== "undefined") { GuardaRoupa.hidratar(); GuardaRoupa.enviarPendentes(); }
     if (typeof Vinhos !== "undefined") { Vinhos.hidratar(); Vinhos.enviarPendentes(); }            // rótulos dos vinhos
+    if (typeof LugaresFotos !== "undefined") LugaresFotos.enviarPendentes();                 // fotos e pratos dos lugares
     if (sub === "uso" && typeof carregarUsoServidor === "function") carregarUsoServidor();                // gasto medido no servidor (Wix)
     if (typeof Fundos !== "undefined") { Fundos.hidratar(); Fundos.enviarPendentes(); }            // miniaturas das fotos de fundo (se houver na tela)
     if (typeof Pessoal !== "undefined") { Pessoal.hidratar(); Pessoal.enviarPendentes(); }        // miniaturas das fotos de evolução (se houver na tela)
@@ -1021,8 +1022,10 @@
       <div class="ficha-sub">${esc(Dados.CATEGORIAS[l.categoria] || "")}${l.culinaria ? " · " + esc(l.culinaria) : ""} · ${esc(Dados.STATUS[l.status] || "")}${l.nota != null ? " · ★ " + String(l.nota).replace(".", ",") : ""}</div>
       ${rota ? `<div class="duas">${rota}</div>` : ""}
       ${linha("Endereço", esc(l.endereco || ""))}${linha("Onde", local)}${linha("Anotações", esc(l.notas || "").replace(/\n/g, "<br>"))}
+      ${LugaresFotos.fichaHtml(l.id)}
       ${maps || insta ? `<div class="duas">${maps}${insta}</div>` : ""}
       <div class="duas"><button class="btn" data-acao="fechar">Fechar</button><button class="btn p" data-acao="editar-lugar" data-id="${esc(l.id)}">Editar</button></div>`);
+    LugaresFotos.hidratar();
   }
   const linkInstagram = (v) => { v = String(v || "").trim(); if (!v) return ""; return /^https?:/i.test(v) ? v : "https://instagram.com/" + v.replace(/^@/, ""); };
   // Lista suspensa com as opções principais + "digitar nova" (o <datalist> não abre no iPhone). O valor fica sempre no <input id>.
@@ -1050,9 +1053,11 @@
       <label>Endereço<input id="lEnd" placeholder="Rua, número, bairro" value="${esc(v.endereco || "")}"></label>
       <label>Link do Google Maps<input id="lMaps" placeholder="https://maps.google.com/…" value="${esc(v.link_maps || "")}"></label>
       <label>Anotações<textarea id="lNotas" rows="3">${esc(v.notas || "")}</textarea></label>
+      <div id="lFotos"></div>
       <p id="fErro" class="erro"></p>
       <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="salvar-lugar" data-id="${esc(v.id || "")}">Salvar</button></div>
       ${l ? `<button class="link perigo" data-acao="excluir-ficha-lugar" data-id="${esc(v.id)}">Excluir este lugar</button>` : ""}`);
+    LugaresFotos.iniciar(ctxPessoal()); LugaresFotos.form(v.id || "");
   }
 
   function adicionarItemMercado() {
@@ -1119,6 +1124,7 @@
     if (GuardaRoupa.acao(acao, d)) return;
     Vinhos.iniciar(ctxPessoal());
     if (Vinhos.acao(acao, d)) return;
+    LugaresFotos.iniciar(ctxPessoal()); if (LugaresFotos.acao(acao, d)) return;
     Fundos.iniciar(ctxPessoal());
     if (Fundos.acao(acao, d)) return;
     switch (acao) {
@@ -1421,8 +1427,12 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
         const pais = auto && cidade ? Dados.paisSugerido(cidade) : $("#lPais").value.trim() || Dados.paisSugerido(cidade);
         const buscarPais = !pais && cidade;
         const campos = { nome, categoria: $("#lCat").value, cidade, pais, status: $("#lSt").value, nota, notas: $("#lNotas").value.trim(), link_maps: $("#lMaps").value.trim(), endereco: $("#lEnd").value.trim().replace(/\s+/g, " "), instagram: $("#lInsta").value.trim(), culinaria: ["restaurante", "delivery"].includes($("#lCat").value) ? $("#lCul").value.trim().replace(/\s+/g, " ") : "" };
-        if (d.id) Dados.atualizar("lugares", d.id, campos);
-        else Dados.adicionar("lugares", Object.assign({ viagens: [] }, campos));
+        if (el.disabled) return;
+        el.disabled = true;                                      // fotos podem levar um instante: sem gravar duas vezes
+        const fotos = await LugaresFotos.preparadas();
+        if (!fotos) { el.disabled = false; return; }
+        const lugarId = d.id ? (Dados.atualizar("lugares", d.id, campos), d.id) : Dados.adicionar("lugares", Object.assign({ viagens: [] }, campos)).id;
+        if (!(await LugaresFotos.salvar(lugarId, fotos))) alert("Salvei o lugar, mas não consegui guardar uma das fotos neste aparelho.");
         fecharFolha(); desenhar(); sincronizar("lugares"); sincronizar("cidades_lugares");
         if (buscarPais) Dados.localizarCidade(cidade).then((x) => { const p = (x && x.pais) || (auto ? Dados.PAIS_PADRAO : ""); if (p && Dados.definirPaisDaCidade(cidade, p)) { desenhar(); sincronizar("lugares"); } });      // cidade nova: acha o país em segundo plano
         break;

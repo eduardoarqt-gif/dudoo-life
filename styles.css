@@ -296,3 +296,6 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .ex-cartao{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}.ex-cartao small{color:var(--sec);font-size:12.5px;display:block}
 .ex-topo{display:flex;justify-content:space-between;gap:10px}.ex-topo b{font-weight:500}.ex-alto{color:var(--erro)}.ex-baixo{color:var(--alerta)}
 .ex-tabela{width:100%;border-collapse:collapse;font-size:13px}.ex-tabela th{text-align:left;color:var(--sec);font-weight:400}.ex-tabela th,.ex-tabela td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.lf-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.lf-grade button{padding:0;border:0;background:none;color:var(--sec);font:inherit;font-size:12px;min-width:0}
+.lf-grade img,.lf-linha img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card2);display:block;margin-bottom:3px}
+.lf-linha{display:flex;gap:10px;align-items:center;margin:8px 0}.lf-linha img{width:72px;flex:none}.lf-linha>div{flex:1;min-width:0}.lf-linha .op{display:flex;align-items:center;gap:8px;margin:6px 0 0}.painel .lf-linha .op input{width:22px;height:22px;margin:0;flex:none}

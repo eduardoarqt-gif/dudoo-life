@@ -405,6 +405,17 @@
     igual(Dados.itens("exames_resultados").map((r) => r.valor), ["256"]);
   });
 
+  await teste("fotos dos lugares: várias por lugar, nome, provado e tirar", async () => {
+    afirmar(Dados.COLECOES.includes("lugares_fotos"));
+    const blob = new Blob(["x"], { type: "image/jpeg" });
+    afirmar(await LugaresFotos.salvar("L1", [{ blob, nome: "Bolo  nuvem", provado: false }, { blob, nome: "", provado: true }]));
+    const l = LugaresFotos.doLugar("L1");
+    igual(l.map((f) => [f.nome, f.provado]), [["Bolo nuvem", false], ["", true]]);
+    await LugaresFotos.salvar("L1", [{ id: l[0].id, nome: "Bolo nuvem", provado: true }, { id: l[1].id, tirar: true }]);
+    igual(LugaresFotos.doLugar("L1").map((f) => [f.nome, f.provado]), [["Bolo nuvem", true]]);
+    igual(LugaresFotos.doLugar("L2"), []);
+  });
+
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {
     afirmar(Dados.COLECOES.includes("metas"));
     const a = Dados.adicionar("metas", { titulo: "Sem prazo", categoria: "pessoal", status: "andamento", progresso: 0, prazo: "", concluida_em: "", notas: "" });
