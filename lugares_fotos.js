@@ -90,10 +90,20 @@ const LugaresFotos = (function () {
     return `<div class="kv-ficha"><small>Fotos e pratos</small></div><div class="lf-grade">${fotos.map((f) =>
       `<button type="button" data-acao="lfoto-ver" data-id="${f.id}"><img data-lfoto="${f.foto}" alt="">${String(legenda(f)).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</button>`).join("")}</div>`;
   }
+  // foto grande: passa o dedo para o lado e vê as outras fotos do lugar; o nome do prato fica embaixo
+  const rotuloProvado = (f) => (f.provado ? "Quero provar" : "✓ Já provei");
   function ampliar(f) {
-    x.abrirFolha(`<h2>${x.esc(f.nome || "Foto")}</h2><img class="rotulo-grande inteiro" data-lfoto="${x.esc(f.foto)}" alt="Foto do lugar">
-      <button class="btn" data-acao="lfoto-provado" data-id="${f.id}">${f.provado ? "Quero provar" : "✓ Já provei"}</button>
+    const fotos = doLugar(f.lugar_id), inicio = Math.max(0, fotos.findIndex((p) => p.id === f.id));
+    x.abrirFolha(`<div class="lf-carrossel" id="lfCarro">${fotos.map((p, i) => `<figure><img class="rotulo-grande inteiro" data-lfoto="${x.esc(p.foto)}" alt="Foto do lugar">
+        <figcaption><b>${x.esc(p.nome || "")}</b>${fotos.length > 1 ? `<small>${i + 1} de ${fotos.length}</small>` : ""}</figcaption></figure>`).join("")}</div>
+      <button class="btn" id="lfMarca" data-acao="lfoto-provado" data-id="${fotos[inicio].id}">${rotuloProvado(fotos[inicio])}</button>
       <div class="duas"><button class="btn" data-acao="ver-lugar" data-id="${f.lugar_id}">Voltar</button><button class="btn p" data-acao="fechar">Fechar</button></div>`);
+    const carro = x.$("#lfCarro"), marca = x.$("#lfMarca");
+    carro.scrollLeft = inicio * carro.clientWidth;
+    carro.addEventListener("scroll", () => {                               // o botão vale para a foto que está na tela
+      const p = fotos[Math.round(carro.scrollLeft / (carro.clientWidth || 1))];
+      if (p && marca.dataset.id !== p.id) { const atual = Dados.itens("lugares_fotos").find((i) => i.id === p.id) || p; marca.dataset.id = p.id; marca.textContent = rotuloProvado(atual); }
+    }, { passive: true });
     hidratar();
   }
   const guardarDigitado = () => lista.forEach((l, i) => { const n = x.$(`#lfNome${i}`), p = x.$(`#lfProvado${i}`); if (n) l.nome = n.value; if (p) l.provado = p.checked; });

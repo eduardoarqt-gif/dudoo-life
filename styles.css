@@ -299,3 +299,7 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .lf-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.lf-grade button{padding:0;border:0;background:none;color:var(--sec);font:inherit;font-size:12px;min-width:0}
 .lf-grade img,.lf-linha img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card2);display:block;margin-bottom:3px}
 .lf-linha{display:flex;gap:10px;align-items:center;margin:8px 0}.lf-linha img{width:72px;flex:none}.lf-linha>div{flex:1;min-width:0}.lf-linha .op{display:flex;align-items:center;gap:8px;margin:6px 0 0}.painel .lf-linha .op input{width:22px;height:22px;margin:0;flex:none}
+.lf-carrossel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
+.lf-carrossel::-webkit-scrollbar{display:none}.lf-carrossel figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.lf-carrossel img{min-height:200px}.lf-carrossel figcaption{text-align:center;margin:0 0 10px;min-height:38px}.lf-carrossel figcaption b{display:block;font-weight:500;font-size:18px}.lf-carrossel figcaption small{color:var(--sec);font-size:12px}
+#lfMarca{display:block;width:100%;margin:0 0 8px}
