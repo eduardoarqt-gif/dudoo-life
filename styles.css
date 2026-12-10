@@ -303,3 +303,5 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .lf-carrossel::-webkit-scrollbar{display:none}.lf-carrossel figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .lf-carrossel img{min-height:200px}.lf-carrossel figcaption{text-align:center;margin:0 0 10px;min-height:38px}.lf-carrossel figcaption b{display:block;font-weight:500;font-size:18px}.lf-carrossel figcaption small{color:var(--sec);font-size:12px}
 #lfMarca{display:block;width:100%;margin:0 0 8px}
+.gd-foto { padding: 0; border: 0; background: none; width: 44px; height: 44px; flex: none; }
+.gd-foto img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; display: block; }

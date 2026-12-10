@@ -441,10 +441,16 @@
     mesPorExtenso(mes) { const n = Number(String(mes).slice(5, 7)); return MESES[n - 1] ? `${MESES[n - 1]} de ${String(mes).slice(0, 4)}` : String(mes); },
 
     // --- guia de compras: o que vale a pena (ou não) e os tamanhos/medidas
+    // só endereço de internet (mesma regra de listas_service.link_web): "" = vazio, null = não é link
+    linkWeb(texto) {
+      let t = String(texto || "").trim(); if (!t) return "";
+      if (!t.includes("://")) t = "https://" + t;
+      return /^https?:\/\/[^ ]*\.[^ ]*$/i.test(t) ? t : null;
+    },
     guiaOrdenado(filtro = "tudo", busca = "") {
       const termo = normalizar(busca), cats = Object.keys(CATEGORIAS_GUIA);
       const lista = this.itens("guia_compras").filter((i) => (filtro === "tudo" || (filtro === "vale" ? i.avaliacao === "vale" : filtro === "nao_vale" ? i.avaliacao === "nao_vale"
-        : filtro === "medida" ? i.tipo === "medida" : i.tipo === "produto"))
+        : filtro === "medida" ? i.tipo === "medida" : filtro === "casa" || filtro === "escritorio" ? !!i.onde_uso && mesmaLista(i.onde_uso, filtro) : i.tipo === "produto"))
         && (!termo || normalizar([i.titulo, i.marca, i.onde, i.medidas, i.nota, CATEGORIAS_GUIA[i.categoria]].join(" ")).includes(termo)))
         .sort((a, b) => ((cats.indexOf(a.categoria) + 1 || 99) - (cats.indexOf(b.categoria) + 1 || 99)) || normalizar(a.titulo).localeCompare(normalizar(b.titulo)));
       return this.comOrdem(lista);

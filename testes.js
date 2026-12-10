@@ -429,6 +429,13 @@
     Dados.remover("supermercado", outra.id);
   });
 
+  await teste("guia de compras: onde uso e link da loja (igual ao computador)", () => {
+    const copo = Dados.adicionar("guia_compras", { titulo: "Copo do teste", tipo: "produto", onde_uso: "ambos", ordem: 0 });
+    for (const f of ["casa", "escritorio"]) afirmar(Dados.guiaOrdenado(f).some((i) => i.id === copo.id));
+    igual([Dados.linkWeb("loja.com.br/x"), Dados.linkWeb(""), Dados.linkWeb("javascript:alert(1)")], ["https://loja.com.br/x", "", null]);
+    Dados.remover("guia_compras", copo.id);
+  });
+
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {
     afirmar(Dados.COLECOES.includes("metas"));
     const a = Dados.adicionar("metas", { titulo: "Sem prazo", categoria: "pessoal", status: "andamento", progresso: 0, prazo: "", concluida_em: "", notas: "" });

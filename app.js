@@ -448,14 +448,15 @@
 
   // ---- guia de compras: o que vale a pena (ou não) e os tamanhos/medidas
   function telaGuia() {
-    const filtros = [["tudo", "Tudo"], ["vale", "Vale a pena"], ["nao_vale", "Não vale"], ["medida", "Tamanhos e medidas"]], r = Dados.resumoGuia();
+    const filtros = [["tudo", "Tudo"], ["casa", "Uso em casa"], ["escritorio", "No escritório"], ["vale", "Vale a pena"], ["nao_vale", "Não vale"], ["medida", "Tamanhos e medidas"]], r = Dados.resumoGuia();
     const linha = (i) => {
       const joinha = i.tipo === "medida" ? '<span class="selo">📏 medida</span>'
         : `<span class="joinhas"><button class="joinha ${i.avaliacao === "nao_vale" ? "on nao" : ""}" data-acao="joinha" data-v="nao_vale" data-id="${i.id}" aria-label="Não vale a pena" aria-pressed="${i.avaliacao === "nao_vale"}">👎</button><button class="joinha ${i.avaliacao === "vale" ? "on vale" : ""}" data-acao="joinha" data-v="vale" data-id="${i.id}" aria-label="Vale a pena" aria-pressed="${i.avaliacao === "vale"}">👍</button></span>`;
       const detalhe = i.tipo === "medida" ? i.medidas : [i.categoria && i.categoria !== "outro" ? Dados.CATEGORIAS_GUIA[i.categoria] : "", i.marca, i.onde, i.preco ? reais(i.preco) : ""].filter(Boolean).join(" · ");
-      const nota = String(i.nota || "").split(/\r?\n/)[0], sub = [detalhe, nota].filter(Boolean).join(" · ");
-      return `<div class="linha-lugar ord" data-id="${i.id}"><span class="alca" aria-label="Arrastar">⠿</span><div data-acao="editar-guia" data-id="${i.id}" style="flex:1;cursor:pointer"><b>${esc(i.titulo)}</b>
-        ${sub ? `<small>${esc(sub)}</small>` : ""}</div>${joinha}</div>`;
+      const nota = String(i.nota || "").split(/\r?\n/)[0], sub = [Dados.ICONES_DESTINO[i.onde_uso], detalhe, nota].filter(Boolean).join(" · ");
+      const foto = LugaresFotos.doLugar(i.id)[0], loja = /^https?:\/\//i.test(i.link || "") ? `<a class="btn" href="${esc(i.link)}" target="_blank" rel="noopener" aria-label="Abrir a loja">Loja</a>` : "";
+      return `<div class="linha-lugar ord" data-id="${i.id}"><span class="alca" aria-label="Arrastar">⠿</span>${foto ? `<button type="button" class="gd-foto" data-acao="lfoto-ver" data-id="${foto.id}" aria-label="Ampliar a foto"><img data-lfoto="${esc(foto.foto)}" alt=""></button>` : ""}<div data-acao="editar-guia" data-id="${i.id}" style="flex:1;cursor:pointer"><b>${esc(i.titulo)}</b>
+        ${sub ? `<small>${esc(sub)}</small>` : ""}</div>${loja}${joinha}</div>`;
     };
     const itens = Dados.guiaOrdenado(filtroGuia, buscaGuia), corpo = itens.length ? `<div data-ordenavel="guia_compras">${itens.map(linha).join("")}</div>` : "";
     return `${abasListas("guia", '<button class="btn p" data-acao="novo-guia">+ Anotar</button>')}
@@ -532,11 +533,15 @@
       <div class="duas"><label>Vale a pena?<select id="gdAval">${opcoesDe(Dados.AVALIACOES_GUIA, i ? i.avaliacao || "" : "")}</select></label>
       <label>Preço (R$)<input id="gdPreco" inputmode="decimal" value="${i && i.preco ? String(i.preco).replace(".", ",") : ""}"></label></div>
       <div class="duas"><label>Marca / modelo<input id="gdMarca" value="${v("marca")}"></label><label>Onde comprou ou viu<input id="gdOnde" value="${v("onde")}"></label></div>
+      <div class="duas"><label>Onde uso<select id="gdUso">${opcoesDe(Dados.DESTINOS_MERCADO, i ? i.onde_uso || "" : "", true)}</select></label>
+      <label>Link da loja<input id="gdLink" type="url" inputmode="url" autocapitalize="off" value="${v("link")}" placeholder="Cole o endereço"></label></div>
+      <div id="lFotos"></div>
       <label>Tamanho e medidas<input id="gdMedidas" value="${v("medidas")}" placeholder="Ex.: M · pescoço 39 · manga 64 · calça 42"></label>
       <label>Opinião e anotações<textarea id="gdNota" rows="3">${v("nota")}</textarea></label>
       <p id="fErro" class="erro"></p>
       <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="salvar-guia" data-id="${i ? i.id : ""}">Salvar</button></div>
       ${i ? `<button class="link perigo" data-acao="excluir" data-col="guia_compras" data-id="${i.id}">Excluir</button>` : ""}`);
+    LugaresFotos.iniciar(ctxPessoal()); LugaresFotos.form(i ? i.id : "", true);
   }
 
   function formTarefa(t) {
@@ -942,7 +947,7 @@
     });
     if (typeof GuardaRoupa !== "undefined") { GuardaRoupa.hidratar(); GuardaRoupa.enviarPendentes(); }
     if (typeof Vinhos !== "undefined") { Vinhos.hidratar(); Vinhos.enviarPendentes(); }            // rótulos dos vinhos
-    if (typeof LugaresFotos !== "undefined") LugaresFotos.enviarPendentes();                 // fotos e pratos dos lugares
+    if (typeof LugaresFotos !== "undefined") LugaresFotos.enviarPendentes(); if (sub === "guia") { LugaresFotos.iniciar(ctxPessoal()); LugaresFotos.hidratar(); }   // fotos de lugares e do guia
     if (sub === "uso" && typeof carregarUsoServidor === "function") carregarUsoServidor();                // gasto medido no servidor (Wix)
     if (typeof Fundos !== "undefined") { Fundos.hidratar(); Fundos.enviarPendentes(); }            // miniaturas das fotos de fundo (se houver na tela)
     if (typeof Pessoal !== "undefined") { Pessoal.hidratar(); Pessoal.enviarPendentes(); }        // miniaturas das fotos de evolução (se houver na tela)
@@ -1223,8 +1228,11 @@
         const titulo = $("#gdTitulo").value.trim().replace(/\s+/g, " "); if (!titulo) { $("#fErro").textContent = "Escreva o nome do produto ou do que é a medida."; return; }
         const preco = Dados.numeroBR($("#gdPreco").value); if (Number.isNaN(preco)) { $("#fErro").textContent = "O preço precisa ser um número."; return; }
         const campos = { tipo: $("#gdTipo").value, titulo, categoria: $("#gdCat").value, avaliacao: $("#gdAval").value, marca: $("#gdMarca").value.trim(), onde: $("#gdOnde").value.trim(),
-          preco, medidas: $("#gdMedidas").value.trim(), nota: $("#gdNota").value.trim() };
-        if (d.id) Dados.atualizar("guia_compras", d.id, campos); else Dados.adicionar("guia_compras", Object.assign({ ordem: 0 }, campos));
+          preco, medidas: $("#gdMedidas").value.trim(), nota: $("#gdNota").value.trim(), onde_uso: $("#gdUso").value, link: Dados.linkWeb($("#gdLink").value) };
+        if (campos.link === null) { $("#fErro").textContent = "Cole o link da loja (um endereço de internet)."; return; }
+        const fotos = await LugaresFotos.preparadas(); if (!fotos) return;
+        const salvo = d.id ? Dados.atualizar("guia_compras", d.id, campos) : Dados.adicionar("guia_compras", Object.assign({ ordem: 0 }, campos));
+        if (salvo && !(await LugaresFotos.salvar(salvo.id, fotos))) alert("Salvei a anotação, mas não consegui guardar uma das fotos neste aparelho.");
         fecharFolha(); desenhar(); sincronizar("guia_compras"); break;
       }
       case "ir-tarefas": atual = "mais"; sub = "tarefas"; desenhar(); break;
@@ -1447,7 +1455,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
       case "ver-lugar": { const l = Dados.itens("lugares").find((x) => x.id === d.id); if (l) fichaLugar(l); break; }
       case "editar-lugar": { const l = Dados.itens("lugares").find((x) => x.id === d.id); if (l) formLugar(l); break; }
       case "excluir-ficha-lugar": if (confirm("Excluir este lugar?")) { Dados.remover("lugares", d.id); fecharFolha(); desenhar(); sincronizar("lugares"); sincronizar("cidades_lugares"); } break;
-      case "excluir": if (confirm("Excluir este item?")) { Dados.remover(d.col, d.id); fecharFolha(); desenhar(); sincronizar(d.col); if (d.col === "lugares") sincronizar("cidades_lugares"); } break;
+      case "excluir": if (confirm("Excluir este item?")) { Dados.remover(d.col, d.id); if (d.col === "guia_compras") { LugaresFotos.doLugar(d.id).forEach((f) => Dados.remover("lugares_fotos", f.id)); sincronizar("lugares_fotos"); } fecharFolha(); desenhar(); sincronizar(d.col); if (d.col === "lugares") sincronizar("cidades_lugares"); } break;
       case "exemplos": Dados.semearExemplos(); desenhar(); sincronizar("momentos"); break;
       case "sub": if (d.s === "menu") { Pessoal.fechar(); GuardaRoupa.fechar(); } sub = d.s; desenhar(); break;
       case "filtro-lugar": filtroLugar = d.k; desenhar(); break;

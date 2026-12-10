@@ -80,7 +80,7 @@
       if (limpar(compras)) { const a = listaDeCompras(compras); if (a.erro) return a; alvos = [a[0]]; }
       return alvos.flatMap((id) => Dados.comprasDaLista(id).map((i) => um(i, i.nome, i.comprado, nomes[id], i.nota)));
     }
-    if (lista === "guia_compras") return Dados.guiaOrdenado("tudo").map((i) => um(i, i.titulo, false, i.avaliacao ? Dados.AVALIACOES_GUIA[i.avaliacao] : "", i.marca, i.onde, i.medidas));
+    if (lista === "guia_compras") return Dados.guiaOrdenado("tudo").map((i) => um(i, i.titulo, false, i.avaliacao ? Dados.AVALIACOES_GUIA[i.avaliacao] : "", Dados.DESTINOS_MERCADO[i.onde_uso] || "", i.marca, i.onde, i.medidas, i.link));
     if (lista === "presentes") {
       const pessoas = Object.fromEntries(Dados.itens("pessoas").map((p) => [p.id, p.nome]));
       return Dados.itens("presentes").map((g) => um(g, g.ideia, g.situacao === "dado", pessoas[g.pessoa_id] ? "para " + pessoas[g.pessoa_id] : "", Dados.SITUACOES_PRESENTE[g.situacao]));

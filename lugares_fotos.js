@@ -3,7 +3,7 @@
 // (`dados/lugares_fotos/`); o computador baixa de lá, e vice-versa.
 const LugaresFotos = (function () {
   const CHAVE_PEND = "dudoolife.lugaresfotos.pend", PASTA = "lugares_fotos", LADO = 1280;
-  let x = null, lista = [], preparando = Promise.resolve();               // lista: o que está no formulário aberto
+  let x = null, lista = [], simples = false, preparando = Promise.resolve();   // simples: só as fotos (Guia de compras)               // lista: o que está no formulário aberto
   const iniciar = (ctx) => { x = ctx; };
 
   const FotosDB = (function () {
@@ -93,16 +93,17 @@ const LugaresFotos = (function () {
   // foto grande: passa o dedo para o lado e vê as outras fotos do lugar; o nome do prato fica embaixo
   const rotuloProvado = (f) => (f.provado ? "Quero provar" : "✓ Já provei");
   function ampliar(f) {
+    const doGuia = Dados.itens("guia_compras").some((g) => g.id === f.lugar_id);      // foto do guia: sem "já provei"
     const fotos = doLugar(f.lugar_id), inicio = Math.max(0, fotos.findIndex((p) => p.id === f.id));
     x.abrirFolha(`<div class="lf-carrossel" id="lfCarro">${fotos.map((p, i) => `<figure><img class="rotulo-grande inteiro" data-lfoto="${x.esc(p.foto)}" alt="Foto do lugar">
         <figcaption><b>${x.esc(p.nome || "")}</b>${fotos.length > 1 ? `<small>${i + 1} de ${fotos.length}</small>` : ""}</figcaption></figure>`).join("")}</div>
-      <button class="btn" id="lfMarca" data-acao="lfoto-provado" data-id="${fotos[inicio].id}">${rotuloProvado(fotos[inicio])}</button>
-      <div class="duas"><button class="btn" data-acao="ver-lugar" data-id="${f.lugar_id}">Voltar</button><button class="btn p" data-acao="fechar">Fechar</button></div>`);
+      ${doGuia ? '<button class="btn p" data-acao="fechar">Fechar</button>' : `<button class="btn" id="lfMarca" data-acao="lfoto-provado" data-id="${fotos[inicio].id}">${rotuloProvado(fotos[inicio])}</button>
+      <div class="duas"><button class="btn" data-acao="ver-lugar" data-id="${f.lugar_id}">Voltar</button><button class="btn p" data-acao="fechar">Fechar</button></div>`}`);
     const carro = x.$("#lfCarro"), marca = x.$("#lfMarca");
     carro.scrollLeft = inicio * carro.clientWidth;
     carro.addEventListener("scroll", () => {                               // o botão vale para a foto que está na tela
       const p = fotos[Math.round(carro.scrollLeft / (carro.clientWidth || 1))];
-      if (p && marca.dataset.id !== p.id) { const atual = Dados.itens("lugares_fotos").find((i) => i.id === p.id) || p; marca.dataset.id = p.id; marca.textContent = rotuloProvado(atual); }
+      if (marca && p && marca.dataset.id !== p.id) { const atual = Dados.itens("lugares_fotos").find((i) => i.id === p.id) || p; marca.dataset.id = p.id; marca.textContent = rotuloProvado(atual); }
     }, { passive: true });
     hidratar();
   }
@@ -110,16 +111,16 @@ const LugaresFotos = (function () {
   function desenharLista() {
     const alvo = x.$("#lfLista"); if (!alvo) return;
     alvo.innerHTML = lista.map((l, i) => (l.tirar ? "" : `<div class="lf-linha"><img ${l.foto ? `data-lfoto="${x.esc(l.foto)}"` : `src="${l.url}"`} alt="">
-      <div><input id="lfNome${i}" placeholder="Nome do prato (opcional)" value="${x.esc(l.nome || "")}" autocapitalize="sentences">
+      <div ${simples ? "hidden" : ""}><input id="lfNome${i}" placeholder="Nome do prato (opcional)" value="${x.esc(l.nome || "")}" autocapitalize="sentences">
       <label class="op"><input type="checkbox" id="lfProvado${i}" ${l.provado ? "checked" : ""}> Já provei</label></div>
       <button type="button" class="link perigo" data-acao="lfoto-tirar" data-i="${i}" aria-label="Tirar esta foto" title="Tirar esta foto (vale quando salvar)">✕</button></div>`)).join("");
     hidratar();
   }
-  function form(lugarId) {
+  function form(lugarId, soFotos) {
     const alvo = x.$("#lFotos"); if (!alvo) return;
     lista = lugarId ? doLugar(lugarId).map((f) => ({ id: f.id, foto: f.foto, nome: f.nome, provado: f.provado })) : [];
-    preparando = Promise.resolve();
-    alvo.innerHTML = `<label>Fotos e pratos<input id="lfArq" type="file" accept="image/*" multiple><small class="dica-campo">Uma ou várias; vale print do Instagram.</small></label><div id="lfLista"></div>`;
+    preparando = Promise.resolve(); simples = !!soFotos;
+    alvo.innerHTML = `<label>${simples ? "Fotos" : "Fotos e pratos"}<input id="lfArq" type="file" accept="image/*" multiple><small class="dica-campo">Uma ou várias; vale print do Instagram.</small></label><div id="lfLista"></div>`;
     const entrada = x.$("#lfArq"), minha = lista;
     entrada.addEventListener("change", () => {
       const arquivos = [...(entrada.files || [])]; entrada.value = ""; if (!arquivos.length) return;
