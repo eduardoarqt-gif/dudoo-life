@@ -60,7 +60,9 @@
   const CATEGORIAS_META = { saude: "Saúde e corpo", carreira: "Carreira", financas: "Finanças", estudos: "Estudos", familia: "Família", casa: "Casa", pessoal: "Pessoal", outro: "Outro" };
   const STATUS_META = { andamento: "Em andamento", pausada: "Pausada", concluida: "Concluída" };
   // Mercado: casa e escritório na mesma lista, separados (27/10/2026; mesma regra de listas_service.DESTINOS_MERCADO)
-  const DESTINOS_MERCADO = { casa: "Casa", escritorio: "Escritório" };
+  const DESTINOS_MERCADO = { casa: "Casa", escritorio: "Escritório", ambos: "Casa e Escritório" };
+  const ICONES_DESTINO = { casa: "🏠", escritorio: "🏢", ambos: "🏠🏢" };
+  const mesmaLista = (a, b) => { a = a || "casa"; b = b || "casa"; return a === b || a === "ambos" || b === "ambos"; };   // "ambos" vale para os dois
   // Guia de compras (21/10/2026): mesmas regras de listas_service.GuiaComprasService
   const TIPOS_GUIA = { produto: "Produto", medida: "Tamanho / medida" };
   const AVALIACOES_GUIA = { "": "Sem opinião", vale: "Vale a pena", nao_vale: "Não vale a pena" };
@@ -149,7 +151,7 @@
   }
 
   const Dados = {
-    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, TIPOS_VINHO, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
+    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, TIPOS_VINHO, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, ICONES_DESTINO, mesmaLista, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
 
     ler(c = "momentos") {
       try { const t = JSON.parse(localStorage.getItem(chave(c)) || "null"); if (t && Array.isArray(t.itens)) return t; } catch (e) {}
@@ -336,15 +338,16 @@
     // Casa e escritório separados: dentro de cada um vale a ordem arrastada (novos no fim) e o que já foi comprado vai por último
     mercadoPorDestino(soFaltam) {
       const grupos = {};
-      this.itens("supermercado").filter((i) => !(soFaltam && i.comprado)).forEach((i) => { const d = DESTINOS_MERCADO[i.destino] ? i.destino : "casa"; (grupos[d] = grupos[d] || []).push(i); });
-      return Object.keys(DESTINOS_MERCADO).filter((d) => grupos[d]).map((d) => [d, this.comOrdem(grupos[d].sort((a, b) => normalizar(a.nome).localeCompare(normalizar(b.nome)))).sort((a, b) => (!!a.comprado) - (!!b.comprado))]);
+      this.itens("supermercado").filter((i) => !(soFaltam && i.comprado)).forEach((i) => { const d = i.destino === "escritorio" ? "escritorio" : "casa";      // "os dois" fica junto da casa
+ (grupos[d] = grupos[d] || []).push(i); });
+      return ["casa", "escritorio"].filter((d) => grupos[d]).map((d) => [d, this.comOrdem(grupos[d].sort((a, b) => normalizar(a.nome).localeCompare(normalizar(b.nome)))).sort((a, b) => (!!a.comprado) - (!!b.comprado))]);
     },
     // Lista padrão (17/10/2026): o que você costuma comprar fica guardado e volta com um toque. Cada item adicionado entra aqui sozinho.
     registrarHabitual(nome, destino = "casa") {
       const limpo = String(nome || "").replace(/\s+/g, " ").trim(); if (!limpo) return null;
       destino = DESTINOS_MERCADO[destino] ? destino : "casa";
       const achado = this.itens("mercado_habituais").find((h) => normalizar(h.nome) === normalizar(limpo));
-      if (achado) return this.atualizar("mercado_habituais", achado.id, { usos: (achado.usos || 0) + 1, ultimo: this.agora(), destino });
+      if (achado) return this.atualizar("mercado_habituais", achado.id, { usos: (achado.usos || 0) + 1, ultimo: this.agora(), destino: achado.destino === "ambos" ? "ambos" : destino });
       return this.adicionar("mercado_habituais", { nome: limpo, usos: 1, ultimo: this.agora(), destino });
     },
     habituais() {
@@ -381,7 +384,15 @@
       if (h && (h.secao || "") !== valor) this.atualizar("mercado_habituais", h.id, { secao: valor });
       return this.atualizar("supermercado", id, { secao });
     },
-    moverItemMercado(id, destino) { return DESTINOS_MERCADO[destino] ? this.atualizar("supermercado", id, { destino }) : null; },
+    // nome salvo para os dois continua nos dois quando volta para a lista
+    destinoDoItem(nome, destino) { return this.itens("mercado_habituais").some((h) => h.destino === "ambos" && normalizar(h.nome) === normalizar(nome)) ? "ambos" : destino; },
+    moverItemMercado(id, destino) {
+      if (!DESTINOS_MERCADO[destino]) return null;
+      const i = this.atualizar("supermercado", id, { destino }); if (!i) return null;
+      const h = this.itens("mercado_habituais").find((k) => normalizar(k.nome) === normalizar(i.nome));       // a lista padrão guarda a escolha
+      if (h) this.atualizar("mercado_habituais", h.id, { destino }); else this.registrarHabitual(i.nome, destino);
+      return i;
+    },
     alternarItemMercado(id) {
       const i = this.itens("supermercado").find((x) => x.id === id); return i ? this.atualizar("supermercado", id, { comprado: !i.comprado }) : null;
     },
@@ -404,7 +415,7 @@
       const n = numeroBR(valor); if (!(n > 0)) return { erro: "Escreva o valor da compra (maior que zero)." };
       const iso = data ? brParaISO(data) : hojeISO(); if (!iso) return { erro: "A data precisa estar em DD/MM/AAAA." };
       destino = DESTINOS_MERCADO[destino] ? destino : "";
-      const carrinho = this.itens("supermercado").filter((i) => i.comprado && (!destino || (i.destino || "casa") === destino));
+      const carrinho = this.itens("supermercado").filter((i) => i.comprado && (!destino || mesmaLista(i.destino, destino)));
       const compra = this.adicionar("mercado_compras", { destino, data: iso, valor: Math.round(n * 100) / 100, local: String(local || "").replace(/\s+/g, " ").trim(),
         itens: carrinho.length, nomes: carrinho.map((i) => i.nome).join(" · ") });
       if (tirar) carrinho.forEach((i) => this.remover("supermercado", i.id));

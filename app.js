@@ -403,7 +403,7 @@
         <input type="checkbox" data-acao="alternar-item" data-id="${i.id}" aria-label="Comprei: tirar da lista">
         <div data-acao="setor-item" data-id="${i.id}" title="Toque para mudar o setor"><b>${esc(i.nome)}</b>${i.quantidade || i.origem ? `<small>${esc(i.quantidade || "")}${i.quantidade && i.origem ? " · " : ""}${i.origem ? "da receita " + esc(i.origem) : ""}</small>` : ""}${guiaDe(i)}</div>
         ${precoDe(i)}
-        <button class="link" data-acao="mover-item" data-id="${i.id}" data-d="${i.destino === "escritorio" ? "casa" : "escritorio"}" aria-label="${i.destino === "escritorio" ? "Mover para a lista de casa" : "Mover para a lista do escritório"}">${i.destino === "escritorio" ? "🏠" : "🏢"}</button>
+        <button class="link" data-acao="lista-do-item" data-id="${i.id}" title="Casa, escritório ou os dois" aria-label="${esc(Dados.DESTINOS_MERCADO[i.destino || "casa"] || "Casa")}: tocar para mudar">${Dados.ICONES_DESTINO[i.destino || "casa"] || "🏠"}</button>
         <button class="link perigo" data-acao="excluir" data-col="supermercado" data-id="${i.id}">Excluir</button></div>`).join("") + `</div>`).join("");
     return `${abasListas("mercado")}
       <div class="linha-titulo"><button class="btn p" data-acao="registrar-compra-mercado">Registrar compra</button></div>
@@ -414,6 +414,12 @@
         <button class="btn ${destinoNovo === "escritorio" ? "p" : "padrao"}" data-acao="destino-novo" aria-pressed="${destinoNovo === "escritorio"}" aria-label="Item do escritório" title="${destinoNovo === "escritorio" ? "Os novos itens vão para a lista do escritório (toque para voltar a casa)" : "Toque para adicionar itens do escritório"}">🏢</button>
         <button class="btn p" data-acao="add-item" aria-label="Adicionar">+</button></div>
       ${secoes || '<p class="vazio">A lista está vazia. Adicione o primeiro item.</p>'}`;
+  }
+
+  function folhaListaDoItem(id) {
+    const i = Dados.itens("supermercado").find((x) => x.id === id); if (!i) return;
+    const botoes = Object.entries(Dados.DESTINOS_MERCADO).map(([k, n]) => `<button class="btn ${(i.destino || "casa") === k ? "p" : ""}" data-acao="mover-item" data-id="${i.id}" data-d="${k}" style="display:block;width:100%;margin:0 0 8px">${Dados.ICONES_DESTINO[k]} ${esc(n)}</button>`).join("");
+    abrirFolha(`<h2>${esc(i.nome)}</h2><p class="peq">Para onde é este item? A escolha fica salva para a próxima vez.</p>${botoes}<button class="btn" data-acao="fechar">Cancelar</button>`);
   }
 
   function folhaRegistrarCompra() {
@@ -1062,9 +1068,9 @@
 
   function adicionarItemMercado() {
     const campo = $("#novoItem"), nome = campo.value.trim().replace(/\s+/g, " "); if (!nome) return;
-    const existe = Dados.itens("supermercado").find((i) => !i.comprado && Dados.normalizar(i.nome) === Dados.normalizar(nome) && (i.destino || "casa") === destinoNovo);
+    const existe = Dados.itens("supermercado").find((i) => !i.comprado && Dados.normalizar(i.nome) === Dados.normalizar(nome) && Dados.mesmaLista(i.destino, destinoNovo));
     if (existe) { alert(`“${nome}” já está na lista.`); campo.focus(); return; }
-    Dados.adicionar("supermercado", { nome, quantidade: "", secao: "outros", comprado: false, origem: "", destino: destinoNovo });
+    Dados.adicionar("supermercado", { nome, quantidade: "", secao: "outros", comprado: false, origem: "", destino: Dados.destinoDoItem(nome, destinoNovo) });
     Dados.registrarHabitual(nome, destinoNovo);
     campo.value = "";      // senão o desenhar() devolve a palavra antiga pra caixa
     desenhar(); const novo = $("#novoItem"); if (novo) { novo.value = ""; novo.focus(); } sincronizar("supermercado"); sincronizar("mercado_habituais");
@@ -1158,7 +1164,8 @@
         abrirFolha(`<h2>👍 ${esc(g.titulo)}</h2>${corpo}<div class="duas"><button class="btn" data-acao="fechar">Fechar</button></div>`); break;
       }
       case "alternar-item": Dados.remover("supermercado", d.id); desenhar(); sincronizar("supermercado"); break;
-      case "mover-item": Dados.moverItemMercado(d.id, d.d); desenhar(); sincronizar("supermercado"); break;
+      case "lista-do-item": folhaListaDoItem(d.id); break;
+      case "mover-item": Dados.moverItemMercado(d.id, d.d); fecharFolha(); desenhar(); sincronizar("supermercado"); sincronizar("mercado_habituais"); break;
       case "setor-item": {
         const i = Dados.itens("supermercado").find((x) => x.id === d.id); if (!i) break;
         const atualS = i.secao && i.secao !== "outros" ? i.secao : "outros", agoraS = Dados.SECOES[Dados.secaoDe(i)];

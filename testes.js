@@ -416,6 +416,19 @@
     igual(LugaresFotos.doLugar("L2"), []);
   });
 
+  await teste("supermercado: item dos dois (casa e escritório) fica salvo (igual ao computador)", () => {
+    const coca = Dados.adicionar("supermercado", { nome: "Coca zero dois", comprado: false, destino: "casa" });
+    Dados.registrarHabitual("Coca zero dois", "casa");
+    igual(Dados.moverItemMercado(coca.id, "ambos").destino, "ambos");
+    afirmar(Dados.mesmaLista("ambos", "escritorio") && !Dados.mesmaLista("casa", "escritorio"));
+    Dados.remover("supermercado", coca.id); Dados.registrarHabitual("Coca zero dois", "escritorio");
+    igual(Dados.destinoDoItem("coca zero dois", "casa"), "ambos");
+    const outra = Dados.adicionar("supermercado", { nome: "Coca zero dois", comprado: false, destino: "ambos" });
+    Dados.moverItemMercado(outra.id, "casa");
+    igual(Dados.destinoDoItem("Coca zero dois", "casa"), "casa");
+    Dados.remover("supermercado", outra.id);
+  });
+
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {
     afirmar(Dados.COLECOES.includes("metas"));
     const a = Dados.adicionar("metas", { titulo: "Sem prazo", categoria: "pessoal", status: "andamento", progresso: 0, prazo: "", concluida_em: "", notas: "" });

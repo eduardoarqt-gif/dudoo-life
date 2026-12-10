@@ -96,7 +96,7 @@
   }
   function anotar(lista, nome, o) {                       // um item novo, com os mesmos campos que as telas gravam
     const novo = (c, campos) => Dados.adicionar(c, Object.assign(campos, { origem: campos.origem !== undefined ? campos.origem : "assistente" }));
-    if (lista === "supermercado") { novo("supermercado", { nome, quantidade: "", secao: "outros", comprado: false, origem: "", destino: o.destino }); Dados.registrarHabitual(nome, o.destino); }
+    if (lista === "supermercado") { novo("supermercado", { nome, quantidade: "", secao: "outros", comprado: false, origem: "", destino: Dados.destinoDoItem(nome, o.destino) }); Dados.registrarHabitual(nome, o.destino); }
     else if (lista === "tarefas") novo("tarefas", { titulo: nome, prazo: o.prazo, prioridade: "media", categoria: "", recorrencia: "nenhuma", feita: false, concluida_em: "", notas: "" });
     else if (lista === "compras") Dados.adicionarCompra(o.compras, nome);
     else if (lista === "guia_compras") Dados.anotarGuia(nome);
@@ -129,7 +129,7 @@
       const novos = [], repetidos = [];
       nomes.forEach((nome) => {
         const n = norm(nome);
-        const existe = lista === "supermercado" ? Dados.itens("supermercado").some((i) => !i.comprado && (i.destino || "casa") === destino && norm(i.nome) === n)
+        const existe = lista === "supermercado" ? Dados.itens("supermercado").some((i) => !i.comprado && Dados.mesmaLista(i.destino, destino) && norm(i.nome) === n)
           : lista === "presentes" ? Dados.presenteRepetido(nome, o.pessoa)
           : lista === "guia_compras" ? Dados.guiaRepetido(nome)
           : itensDaLista(lista, lista_de_compras).some((i) => !i.feito && norm(i.nome) === n);
