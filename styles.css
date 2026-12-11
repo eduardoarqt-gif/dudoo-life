@@ -320,3 +320,4 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .painel .nota-editor>div:first-child{font-size:24px;font-weight:700;line-height:1.25;margin-bottom:4px}
 .painel .nota-editor{background:rgba(255,255,255,.14);color:#fff}
 .duas.tres{grid-template-columns:1fr 1fr 1fr}
+.versao-canto{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:11px;color:#fff;opacity:.5;pointer-events:none}

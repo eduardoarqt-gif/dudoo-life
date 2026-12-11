@@ -334,7 +334,7 @@
     const icones = APPS.map(([acao, alvo, icone, nome, matiz]) => `<button class="app-ico" data-acao="${acao}" data-${acao === "aba" ? "t" : "s"}="${alvo}">
       <i style="--m:${matiz}">${icone}</i><span>${nome}</span></button>`).join("");
     return `<h1>Mais</h1><div class="grade-apps">${icones}</div>
-      <p class="peq" style="text-align:center;margin-top:28px;opacity:.6">Versão ${esc((window.DUDOO_CONFIG || {}).versao || "?")}</p>`;
+      <span class="versao-canto">Versão ${esc((window.DUDOO_CONFIG || {}).versao || "?")}</span>`;
   }
   const voltar = '<button class="link" data-acao="sub" data-s="menu">‹ Mais</button>';
 
