@@ -572,6 +572,7 @@
       <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar</label>
       <p id="fErro" class="erro"></p>
       <div class="duas ${n ? "tres" : ""}"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}<button class="btn p" data-acao="salvar-nota" data-id="${n ? n.id : ""}">Salvar</button></div>`);
+    folha.classList.add("cheia");                    // a nota abre em tela cheia
   }
   function formGuia(i) {
     const v = (k) => esc(i ? i[k] || "" : "");
@@ -1018,7 +1019,7 @@
 
   // ---------- folhas (formulários) ----------
   function abrirFolha(html) { folha.hidden = false; folha.innerHTML = `<div class="painel">${html}</div>`; pintarTodasEstrelas(); }
-  function fecharFolha() { folha.hidden = true; folha.innerHTML = ""; }
+  function fecharFolha() { folha.hidden = true; folha.innerHTML = ""; folha.classList.remove("cheia"); }
 
   // 2º dropdown do vínculo: itens do tipo escolhido (um momento de viagem não pode se ligar a si mesmo)
   function opcoesVinculoHtml(tipo, escolhido, proprio) {

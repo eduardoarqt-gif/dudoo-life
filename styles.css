@@ -322,3 +322,4 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .duas.tres{grid-template-columns:1fr 1fr 1fr}
 .versao-canto{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:11px;color:#fff;opacity:.5;pointer-events:none}
 label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{width:auto;margin:0;flex:none}.linha-cat input:not([type=checkbox]){flex:1;min-width:0}.linha-cat .link[disabled]{opacity:.3}
+.folha.cheia{background:#0b1220;align-items:stretch}.folha.cheia .painel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}.folha.cheia .painel>label:first-of-type{flex:1;display:flex;flex-direction:column;min-height:0}.folha.cheia .painel .nota-editor{flex:1;max-height:none;min-height:0}
