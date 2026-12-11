@@ -72,6 +72,7 @@
   const TIPOS_DELIVERY = { pizza: "Pizza", hamburguer: "Hambúrguer e lanches", japones: "Japonês", doces: "Doces e cookies", brasileira: "Comida brasileira", saudavel: "Saudável", outro: "Outros" };
   const SITUACOES_DELIVERY = { testar: "Quero testar", favorito: "Favorito", pedi: "Já pedi", evitar: "Evitar" };
   // Vinhos (28/11/2026): mesmas regras de vinhos_service.VinhosService
+  const UVAS_VINHO = ["Cabernet Sauvignon", "Merlot", "Malbec", "Carménère", "Pinot Noir", "Syrah", "Tannat", "Tempranillo", "Sangiovese", "Primitivo", "Chardonnay", "Sauvignon Blanc", "Pinot Grigio", "Riesling", "Moscato", "Blend (várias uvas)"];
   const TIPOS_VINHO = { "": "—", tinto: "Tinto", branco: "Branco", rose: "Rosé", espumante: "Espumante" };
   const CANAIS_DELIVERY = { app: "App (iFood…)", telefone: "Telefone", whatsapp: "WhatsApp", site: "Site" };
   // Presentes (05/11/2026): mesmas regras de presentes_service.py
@@ -151,7 +152,7 @@
   }
 
   const Dados = {
-    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, TIPOS_VINHO, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, ICONES_DESTINO, mesmaLista, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
+    COLECOES, TIPOS, CATEGORIAS, STATUS, CAMADAS, PRIORIDADES, RECORRENCIAS, SECOES, SITUACOES_CARRO, CATEGORIAS_RECEITA, TIPOS_TELA, STATUS_TELA, CATEGORIAS_BUCKET, STATUS_BUCKET, CATEGORIAS_META, STATUS_META, LISTAS_COMPRAS, DESTINOS_MERCADO, TIPOS_GUIA, AVALIACOES_GUIA, CATEGORIAS_GUIA, TIPOS_DELIVERY, SITUACOES_DELIVERY, CANAIS_DELIVERY, TIPOS_VINHO, SITUACOES_PRESENTE, VINCULOS, numeroBR, REPETIRIA, ICONES_DESTINO, mesmaLista, UVAS_VINHO, SITUACOES_DESTINO, ASSUNTOS, uid, agora, hojeISO, brParaISO, isoParaBR, normalizar, mesclarItens,
 
     ler(c = "momentos") {
       try { const t = JSON.parse(localStorage.getItem(chave(c)) || "null"); if (t && Array.isArray(t.itens)) return t; } catch (e) {}
@@ -558,17 +559,21 @@
     },
 
     // --- vinhos: na ordem em que foram anotados (dá pra arrastar); só o nome é obrigatório
+    uvasVinho() {                                     // as principais e as que você já digitou
+      const proprias = [...new Set(this.itens("vinhos").map((v) => v.uva).filter((u) => u && !UVAS_VINHO.includes(u)))];
+      return UVAS_VINHO.concat(proprias.sort((a, b) => normalizar(a).localeCompare(normalizar(b))));
+    },
     vinhosOrdenados(filtro = "tudo", busca = "") {
       const termo = normalizar(busca);
       const lista = this.itens("vinhos").filter((v) => (filtro === "tudo" || v.tipo === filtro)
-        && (!termo || normalizar([v.nome, v.uva, v.pais, v.onde, v.notas, TIPOS_VINHO[v.tipo]].join(" ")).includes(termo)))
+        && (!termo || normalizar([v.nome, v.marca, v.uva, v.pais, v.onde, v.notas, TIPOS_VINHO[v.tipo]].join(" ")).includes(termo)))
         .sort((a, b) => normalizar(a.nome).localeCompare(normalizar(b.nome)));
       return this.comOrdem(lista);
     },
     resumoVinhos() { const t = this.itens("vinhos"); return { total: t.length, com_foto: t.filter((v) => v.foto).length }; },
     vinhoNovo(campos) {                              // entra no FIM da lista
       const fim = this.itens("vinhos").reduce((m, v) => Math.max(m, v.ordem || 0), 0) + 1;
-      return this.adicionar("vinhos", Object.assign({ nome: "", tipo: "", uva: "", pais: "", preco: null, onde: "", nota: null, notas: "", foto: "", ordem: fim }, campos));
+      return this.adicionar("vinhos", Object.assign({ nome: "", tipo: "", uva: "", pais: "", preco: null, onde: "", nota: null, notas: "", foto: "", marca: "", ordem: fim }, campos));
     },
     anotarVinho(nome) {                              // anotação rápida: só o nome; recusa repetido (null)
       const limpo = String(nome || "").replace(/\s+/g, " ").trim(), n = normalizar(limpo);

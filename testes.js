@@ -440,6 +440,13 @@
     Dados.remover("guia_compras", perfume.id);
   });
 
+  await teste("vinhos: marca e menu de uvas (igual ao computador)", () => {
+    const v = Dados.vinhoNovo({ nome: "Vinho do teste", marca: "Vinícola Z", uva: "Uva Inventada" });
+    afirmar(Dados.vinhosOrdenados("tudo", "vinicola z").some((i) => i.id === v.id));
+    afirmar(Dados.uvasVinho().includes("Malbec") && Dados.uvasVinho().includes("Uva Inventada"));
+    Dados.remover("vinhos", v.id);
+  });
+
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {
     afirmar(Dados.COLECOES.includes("metas"));
     const a = Dados.adicionar("metas", { titulo: "Sem prazo", categoria: "pessoal", status: "andamento", progresso: 0, prazo: "", concluida_em: "", notas: "" });

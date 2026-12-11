@@ -89,7 +89,7 @@
     if (lista === "bucket") return Dados.bucketOrdenado("tudo").map((b) => um(b, b.titulo, b.status === "realizado", Dados.STATUS_BUCKET[b.status], b.prazo ? "prazo " + br(b.prazo) : ""));
     if (lista === "metas") return Dados.metasOrdenadas("tudo").map((m) => um(m, m.titulo, m.status === "concluida", `${m.progresso || 0}%`, m.prazo ? "prazo " + br(m.prazo) : ""));
     if (lista === "delivery") return Dados.deliveryOrdenado("tudo").map((d) => um(d, d.nome, false, Dados.SITUACOES_DELIVERY[d.situacao], d.pedir));
-    if (lista === "vinhos") return Dados.vinhosOrdenados("tudo").map((v) => um(v, v.nome, false, v.tipo ? Dados.TIPOS_VINHO[v.tipo] : "", v.uva, v.pais,
+    if (lista === "vinhos") return Dados.vinhosOrdenados("tudo").map((v) => um(v, v.nome, false, v.tipo ? Dados.TIPOS_VINHO[v.tipo] : "", v.marca, v.uva, v.pais,
       v.nota ? `${v.nota} estrela${v.nota > 1 ? "s" : ""}` : "", v.preco ? "R$ " + Number(v.preco).toFixed(2).replace(".", ",") : "",
       v.onde ? "comprado em " + v.onde : "", limpar(v.notas).slice(0, 120)));
     return [];

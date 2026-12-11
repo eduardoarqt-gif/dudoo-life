@@ -65,7 +65,7 @@
   const reais = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const achar = (id) => Dados.itens("vinhos").find((v) => v.id === id);
   function linha(v) {
-    const sub = [v.tipo ? Dados.TIPOS_VINHO[v.tipo] : "", v.uva, v.pais, v.onde, String(v.notas || "").split(/\r?\n/)[0]].filter(Boolean).join(" · ");
+    const sub = [v.tipo ? Dados.TIPOS_VINHO[v.tipo] : "", v.marca, v.uva, v.pais, v.onde, String(v.notas || "").split(/\r?\n/)[0]].filter(Boolean).join(" · ");
     const mini = v.foto ? `<button type="button" class="rotulo-vinho" data-acao="ver-vinho" data-id="${v.id}" aria-label="Ampliar a foto" title="Ampliar a foto"><img data-vinho="${x.esc(v.foto)}" alt=""></button>`
       : '<span class="rotulo-vinho" aria-hidden="true">🍷</span>';
     return `<div class="linha-lugar ord" data-id="${v.id}"><span class="alca" aria-label="Arrastar">⠿</span>${mini}<div data-acao="editar-vinho" data-id="${v.id}" style="flex:1;cursor:pointer;min-width:0"><b>${x.esc(v.nome)}</b>
@@ -93,7 +93,8 @@
       <div class="duas"><label>Tipo<select id="vnTipo">${x.opcoesDe(Dados.TIPOS_VINHO, v ? v.tipo || "" : "")}</select></label>
       ${campo("vnPreco", "Valor (R$)", preco, 'inputmode="decimal" data-mascara="dinheiro" placeholder="0,00"')}</div>
       <div class="campo-estrelas"><span>Sua nota</span>${x.estrelasHtml("vnNota", v && v.nota)}</div>
-      <div class="duas">${campo("vnUva", "Uva", v && v.uva, 'autocapitalize="words" placeholder="Malbec"')}${campo("vnPais", "País", v && v.pais, 'autocapitalize="words" placeholder="Argentina"')}</div>
+      <div class="duas">${campo("vnMarca", "Marca / vinícola", v && v.marca, 'autocapitalize="words" placeholder="Concha y Toro"')}<label>Uva${x.comboHtml("vnUva", Dados.uvasVinho(), v && v.uva, "Qual uva?")}</label></div>
+      ${campo("vnPais", "País", v && v.pais, 'autocapitalize="words" placeholder="Argentina"')}
       ${campo("vnOnde", "Onde comprei", v && v.onde, 'placeholder="Mercado, adega, site…"')}
       <label>Anotações<textarea id="vnNotas" rows="3" placeholder="O que achou, com o que combinou, safra…">${x.esc(v ? v.notas || "" : "")}</textarea></label>
       <p id="fErro" class="erro"></p>
@@ -130,7 +131,7 @@
     if (bruto && (preco === null || Number.isNaN(preco) || preco < 0)) return err("O valor precisa ser um número, ex.: 89,90.");
     const limpo = (i) => x.$(i).value.trim().replace(/\s+/g, " ");
     const campos = { nome, tipo: x.$("#vnTipo").value, preco: preco ? Math.round(preco * 100) / 100 : null, nota: x.lerNota("#vnNota") || null,
-      uva: limpo("#vnUva"), pais: limpo("#vnPais"), onde: limpo("#vnOnde"), notas: x.$("#vnNotas").value.trim() };
+      marca: limpo("#vnMarca"), uva: limpo("#vnUva"), pais: limpo("#vnPais"), onde: limpo("#vnOnde"), notas: x.$("#vnNotas").value.trim() };
     const vinhoId = id || Dados.uid();
     if (foto) {
       const arquivo = `${vinhoId}_${Dados.uid().slice(0, 6)}.jpg`;                // nome novo a cada troca: a foto nova chega ao computador
