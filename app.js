@@ -569,7 +569,6 @@
     abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer">↶</button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar">✓</button></span></div>
       <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
-      <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar</label>
       <p id="fErro" class="erro"></p>
       <div class="nota-rodape"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}</div>`);
     folha.classList.add("cheia");                    // a nota abre em tela cheia
@@ -1164,11 +1163,30 @@
   }
 
   // ---------- eventos ----------
-  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".nota-desfazer")) ev.preventDefault(); });          // o botão não tira o foco (o teclado continua aberto)
+  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".nota-desfazer")) ev.preventDefault(); });
+  // arrastar a nota para a direita fixa/desafixa (como no app Notas do iPhone)
+  let arrasto = null, arrastou = false;
+  document.addEventListener("pointerdown", (ev) => {
+    const el = ev.target.closest && ev.target.closest(".nota-linha"); if (!el || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+    arrasto = { el, x: ev.clientX, y: ev.clientY, dx: 0, ativo: false }; arrastou = false;
+  });
+  document.addEventListener("pointermove", (ev) => {
+    if (!arrasto) return; const dx = ev.clientX - arrasto.x, dy = ev.clientY - arrasto.y;
+    if (!arrasto.ativo) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { arrasto = null; return; } if (dx < 14) return; arrasto.ativo = true; arrasto.el.classList.add("puxando"); }
+    arrasto.dx = Math.max(0, Math.min(dx, 110)); arrasto.el.style.transform = `translateX(${arrasto.dx}px)`; arrasto.el.classList.toggle("solta", arrasto.dx >= 70);
+  });
+  const fimArrasto = (ev) => {
+    if (!arrasto) return; const { el, dx, ativo } = arrasto; arrasto = null; if (!ativo) return;
+    arrastou = true; setTimeout(() => { arrastou = false; }, 400);
+    if (dx >= 70) { const n = Dados.itens("notas").find((x) => x.id === el.dataset.id); if (n) { Dados.atualizar("notas", n.id, { fixada: !n.fixada }); sincronizar("notas"); } desenhar(); return; }
+    el.style.transform = ""; el.classList.remove("puxando", "solta");
+  };
+  document.addEventListener("pointerup", fimArrasto); document.addEventListener("pointercancel", fimArrasto);          // o botão não tira o foco (o teclado continua aberto)
   document.addEventListener("click", async (ev) => {
+    if (arrastou && ev.target.closest && ev.target.closest(".nota-linha")) { ev.stopPropagation(); return; }          // soltou o arrasto: não abre a nota
     if (ev.target === folha && $("#ntTexto")) {         // toque fora da nota: salva o que foi digitado (nota vazia ou sem mudança só fecha)
-      const tx = $("#ntTexto"), ct = $("#ntCategoria"), fx = $("#ntFixada"), escrito = textoDoEditor(tx);
-      const mudou = escrito !== tx.dataset.orig || ct.value !== (ct.querySelector("option[selected]") || ct.options[0]).value || fx.checked !== fx.defaultChecked;
+      const tx = $("#ntTexto"), ct = $("#ntCategoria"), escrito = textoDoEditor(tx);
+      const mudou = escrito !== tx.dataset.orig || ct.value !== (ct.querySelector("option[selected]") || ct.options[0]).value;
       const salvar = folha.querySelector('[data-acao="salvar-nota"]');
       if (mudou && escrito.trim() && salvar) salvar.click(); else fecharFolha();
       return;
@@ -1286,7 +1304,7 @@
       case "editar-nota": formNota(Dados.itens("notas").find((x) => x.id === d.id)); break;
       case "salvar-nota": {
         const texto = textoDoEditor($("#ntTexto")).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, ""); if (!texto) { $("#fErro").textContent = "Escreva a nota."; return; }
-        const campos = { texto, categoria: $("#ntCategoria").value, fixada: $("#ntFixada").checked };
+        const campos = { texto, categoria: $("#ntCategoria").value };          // fixar é arrastando o cartão para o lado
         if (d.id) Dados.atualizar("notas", d.id, campos);
         else Dados.adicionar("notas", Object.assign({ simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" }, campos));
         fecharFolha(); desenhar(); sincronizar("notas"); break;
