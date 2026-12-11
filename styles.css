@@ -321,3 +321,4 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
 .painel .nota-editor{background:rgba(255,255,255,.14);color:#fff}
 .duas.tres{grid-template-columns:1fr 1fr 1fr}
 .versao-canto{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:11px;color:#fff;opacity:.5;pointer-events:none}
+label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{width:auto;margin:0;flex:none}.linha-cat input:not([type=checkbox]){flex:1;min-width:0}.linha-cat .link[disabled]{opacity:.3}

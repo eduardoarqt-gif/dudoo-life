@@ -1,7 +1,7 @@
 // Camada de dados do PWA — mesmo formato e mesmas regras do app desktop:
 // { versao: 1, itens: [...] }; cada item tem id, criado_em, atualizado_em e (se excluído) excluido_em.
 (function () {
-  const COLECOES = ["momentos", "lugares", "lugares_fotos", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "exames_resultados", "exames_laudos", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
+  const COLECOES = ["momentos", "lugares", "lugares_fotos", "pins_viagens", "memorias", "uso_ia", "destinos", "tarefas", "supermercado", "receitas", "filmes", "bucket", "garagem", "abastecimentos", "mercado_habituais", "pessoas", "contatinhos", "categorias_contatinhos", "saude", "exames_resultados", "exames_laudos", "metas", "compras", "mercado_compras", "precos_quadro", "guia_compras", "delivery", "vinhos", "presentes", "cidades_lugares", "notas", "notas_categorias", "financas_resumo", "financas_marcas", "escritorio_tarefas", "perfil", "listas_config", "fundos", "roupas", "looks", "malas", "provador"];
   const chave = (c) => "dudoolife." + c + ".v2";
 
   const TIPOS = {
@@ -529,7 +529,17 @@
       return String(q.d).padStart(2, "0") + "/" + String(q.m).padStart(2, "0") + "/" + q.a;
     },
     notaPrevia(n) { const l = String((n && n.texto) || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean); return l.length > 1 ? l[1].slice(0, 140) : ""; },
-    notaPasta(n) { return (n.tags || []).length ? String(n.tags[0]) : "Geral"; },
+    notaCategorias() { return this.itens("notas_categorias").sort((a, b) => ((Number(a.ordem) || 0) - (Number(b.ordem) || 0)) || normalizar(a.nome).localeCompare(normalizar(b.nome))); },
+    notaPasta(n, cats) { const c = (cats || this.notaCategorias()).find((k) => k.id === n.categoria); return c ? c.nome : "Geral"; },   // sem categoria (ou apagada) = Geral
+    notaCategoriaErro(nome, idAtual) {                // devolve o texto do erro ou "" se o nome serve (mesmas regras do computador)
+      const q = String(nome || "").replace(/\s+/g, " ").trim(); if (!q) return "Dê um nome para a categoria."; if (q.includes(",")) return "O nome da categoria não pode ter vírgula.";
+      if (normalizar(q) === "geral" || this.itens("notas_categorias").some((k) => k.id !== idAtual && normalizar(k.nome) === normalizar(q))) return "Já existe uma categoria com esse nome."; return "";
+    },
+    notaCategoriaNova(nome) { const q = String(nome || "").replace(/\s+/g, " ").trim(); return this.adicionar("notas_categorias", { nome: q, ordem: Math.max(0, ...this.notaCategorias().map((k) => Number(k.ordem) || 0)) + 1 }); },
+    notaCategoriaMover(id, delta) {
+      const cats = this.notaCategorias(), i = cats.findIndex((k) => k.id === id), j = i + delta; if (i < 0 || j < 0 || j >= cats.length) return false;
+      [cats[i], cats[j]] = [cats[j], cats[i]]; cats.forEach((k, n) => { if (Number(k.ordem) !== n + 1) this.atualizar("notas_categorias", k.id, { ordem: n + 1 }); }); return true;
+    },
     notaDataHora(n) { const q = this._quandoNota(n); return q ? String(q.d).padStart(2, "0") + "/" + String(q.m).padStart(2, "0") + "/" + q.a + " " + q.h + ":" + q.min : ""; },
     notasAgrupadas(filtro = "tudo", busca = "", hoje = new Date()) {       // [[grupo, notas]] na ordem de notasOrdenadas
       const grupos = new Map(); this.notasOrdenadas(filtro, busca).forEach((n) => { const g = this.notaGrupo(n, hoje); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(n); });
@@ -537,7 +547,7 @@
     },
     notasOrdenadas(filtro = "tudo", busca = "") {
       const termo = normalizar(busca);
-      return this.itens("notas").filter((n) => (filtro !== "fixadas" || n.fixada) && (!termo || normalizar(String(n.texto || "") + " " + (n.tags || []).join(" ")).includes(termo)))
+      return this.itens("notas").filter((n) => (filtro !== "fixadas" || n.fixada) && (!termo || normalizar(String(n.texto || "") + " " + (n.tags || []).join(" ") + " " + this.notaPasta(n)).includes(termo)))
         .sort((a, b) => ((!!b.fixada) - (!!a.fixada)) || String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
     },
     etiquetasDeNota(texto) {                           // "casa, casa, dudoo-life" → ["casa"]

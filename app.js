@@ -262,7 +262,7 @@
   const ABAS_MUNDO = [["mapa", "Mapa-múndi"], ["lugares", "Lugares & Favoritos"], ["viagens", "Viagens"], ["destinos", "Destinos"]];
   let GEO = null;
   // Configurações (05/11/2026): Memória inteligente, Uso da IA e Dados e sincronização ficam juntos, como abas (igual ao computador)
-  const ABAS_CONFIG = [["memoria", "Memória inteligente"], ["uso", "Uso da IA"], ["dados", "Dados e sincronização"], ["fundos", "Fotos de fundo"]];
+  const ABAS_CONFIG = [["memoria", "Memória inteligente"], ["uso", "Uso da IA"], ["dados", "Dados e sincronização"], ["notas-config", "Notas"], ["fundos", "Fotos de fundo"]];
   const abasConfig = (ativa) => `<div class="chips">${ABAS_CONFIG.map(([k, n]) => `<button class="chip ${k === ativa ? "on" : ""}" data-acao="sub-mais" data-s="${k}">${n}</button>`).join("")}</div>`;
   function abasMundo(ativa) {
     return `<div class="chips">${ABAS_MUNDO.map(([k, n]) => `<button class="chip ${k === ativa ? "on" : ""}" data-acao="sub-mais" data-s="${k}">${n}</button>`).join("")}</div>`;
@@ -312,6 +312,7 @@
     if (sub === "viagens") return telaViagens();
     if (sub === "lugares") return telaLugares();
     if (sub === "memoria") return telaMemoria();
+    if (sub === "notas-config") return telaNotasConfig();
     if (sub === "dados") return telaDados();
     if (sub === "uso") return telaUso();
     if (sub === "destinos") return telaDestinos();
@@ -365,6 +366,16 @@
     }).join("");
     return `${voltar}<h1>Lugares &amp; Viagens</h1>${abasMundo("lugares")}<div class="linha-titulo"><h2>Lugares &amp; Favoritos</h2><span><button class="btn" data-acao="nova-cidade">+ Cidade</button> <button class="btn p" data-acao="novo-lugar">+ Lugar</button></span></div>
       <div class="chips">${chips}</div>${avisoSemPais()}<div class="filtro-cidade">${selCidade}</div>${linhas || '<p class="vazio">Nenhum lugar por aqui ainda.</p>'}`;
+  }
+
+  function telaNotasConfig() {                       // Configurações → Notas: categorias (valem na hora, iguais às do computador)
+    const cats = Dados.notaCategorias();
+    const linhas = cats.map((k, i) => `<div class="linha-cat" data-cat="${k.id}"><input class="catNome" value="${esc(k.nome)}" aria-label="Nome da categoria" data-acao-change="ncat-nome" data-id="${k.id}">
+      <button class="link" data-acao="ncat-mover" data-id="${k.id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir">▲</button><button class="link" data-acao="ncat-mover" data-id="${k.id}" data-d="1" ${i === cats.length - 1 ? "disabled" : ""} aria-label="Descer">▼</button>
+      <button class="link perigo" data-acao="ncat-apagar" data-id="${k.id}">Apagar</button></div>`).join("");
+    return `${voltar}<h1>Configurações</h1>${abasConfig("notas-config")}<p class="peq">As categorias organizam as notas em pastas. Uma nota sem categoria fica em “Geral”. Apagar uma categoria manda as notas dela para “Geral”.</p>
+      <div class="linha-cat"><b>Geral</b> <small>padrão (não muda de lugar nem se apaga)</small></div>${linhas}
+      <div class="linha-cat"><input id="ncatNova" placeholder="Nova categoria…"><button class="btn p" data-acao="ncat-nova">Adicionar</button></div><p id="fErro" class="erro"></p>`;
   }
 
   function telaMemoria() {
@@ -525,10 +536,11 @@
   function telaNotas() {
     // cartões empilhados por período (Fixadas · Hoje · Ontem · Últimos 7 dias · Últimos 30 dias · mês · ano), como no app Notas do iPhone:
     // o título é a 1ª linha da nota; embaixo, a data e a linha seguinte; por último a “pasta” (a 1ª etiqueta)
+    const catsNota = Dados.notaCategorias();
     const linhas = Dados.notasAgrupadas(filtroNota, buscaNota).map(([grupo, notas]) => `<h2 class="nota-grupo">${esc(grupo)}</h2><div class="nota-cartao">${notas.map((n) => {
       const previa = Dados.notaPrevia(n);
       return `<div class="nota-linha" data-acao="editar-nota" data-id="${n.id}" role="button" tabindex="0"><b>${esc(Dados.tituloDaNota(n.texto))}</b>
-        ${previa ? `<small>${esc(previa)}</small>` : ""}<small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n))} · ${esc(Dados.notaDataHora(n))}</small></div>`;
+        ${previa ? `<small>${esc(previa)}</small>` : ""}<small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n, catsNota))} · ${esc(Dados.notaDataHora(n))}</small></div>`;
     }).join("")}</div>`).join("");
     return `${abasListas("notas", `<div class="seletor-listas" style="width:100%"><input id="buscaNota" class="campo" placeholder="Buscar…" value="${esc(buscaNota)}" style="flex:1;margin:0;min-width:0"><button class="btn p" data-acao="nova-nota">+ Nota</button></div>`)}
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
@@ -556,8 +568,8 @@
   function formNota(n) {
     abrirFolha(`<h2>${n ? "Editar nota" : "Nova nota"}</h2>
       <label>Nota (a 1ª linha é o título)<div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
-      <label>Etiquetas (opcional)<input id="ntTags" value="${esc(n ? (n.tags || []).join(", ") : "")}" placeholder="casa, ideias, trabalho…"></label>
-      <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar no topo</label>
+      <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
+      <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar</label>
       <p id="fErro" class="erro"></p>
       <div class="duas ${n ? "tres" : ""}"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}<button class="btn p" data-acao="salvar-nota" data-id="${n ? n.id : ""}">Salvar</button></div>`);
   }
@@ -1153,8 +1165,8 @@
   // ---------- eventos ----------
   document.addEventListener("click", async (ev) => {
     if (ev.target === folha && $("#ntTexto")) {         // toque fora da nota: salva o que foi digitado (nota vazia ou sem mudança só fecha)
-      const tx = $("#ntTexto"), tg = $("#ntTags"), fx = $("#ntFixada"), escrito = textoDoEditor(tx);
-      const mudou = escrito !== tx.dataset.orig || tg.value !== tg.defaultValue || fx.checked !== fx.defaultChecked;
+      const tx = $("#ntTexto"), ct = $("#ntCategoria"), fx = $("#ntFixada"), escrito = textoDoEditor(tx);
+      const mudou = escrito !== tx.dataset.orig || ct.value !== (ct.querySelector("option[selected]") || ct.options[0]).value || fx.checked !== fx.defaultChecked;
       const salvar = folha.querySelector('[data-acao="salvar-nota"]');
       if (mudou && escrito.trim() && salvar) salvar.click(); else fecharFolha();
       return;
@@ -1257,11 +1269,21 @@
         fecharFolha(); desenhar(); sincronizar("delivery"); break;
       }
       case "filtro-nota": filtroNota = d.k; desenhar(); break;
+      case "ncat-nova": { const nome = $("#ncatNova").value, e = Dados.notaCategoriaErro(nome); if (e) { $("#fErro").textContent = e; break; } Dados.notaCategoriaNova(nome); sincronizar("notas_categorias"); desenhar(); break; }
+      case "ncat-mover": Dados.notaCategoriaMover(d.id, Number(d.d)); sincronizar("notas_categorias"); desenhar(); break;
+      case "ncat-apagar": {
+        const k = Dados.notaCategorias().find((c) => c.id === d.id), n = Dados.itens("notas").filter((x) => x.categoria === d.id).length;
+        if (k && confirm(`Apagar a categoria “${k.nome}”?` + (n ? ` As ${n} nota(s) dela passam para “Geral”.` : ""))) {
+          Dados.itens("notas").filter((x) => x.categoria === d.id).forEach((x) => Dados.atualizar("notas", x.id, { categoria: "" }));
+          Dados.remover("notas_categorias", d.id); sincronizar("notas"); sincronizar("notas_categorias");
+        }
+        desenhar(); break;
+      }
       case "nova-nota": formNota(null); break;
       case "editar-nota": formNota(Dados.itens("notas").find((x) => x.id === d.id)); break;
       case "salvar-nota": {
         const texto = textoDoEditor($("#ntTexto")).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, ""); if (!texto) { $("#fErro").textContent = "Escreva a nota."; return; }
-        const campos = { texto, tags: Dados.etiquetasDeNota($("#ntTags").value), fixada: $("#ntFixada").checked };
+        const campos = { texto, categoria: $("#ntCategoria").value, fixada: $("#ntFixada").checked };
         if (d.id) Dados.atualizar("notas", d.id, campos);
         else Dados.adicionar("notas", Object.assign({ simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" }, campos));
         fecharFolha(); desenhar(); sincronizar("notas"); break;
@@ -1584,6 +1606,11 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
   });
   document.addEventListener("change", async (ev) => {
     if (ev.target.id === "falar") { falarRespostas = ev.target.checked; localStorage.setItem("dudoolife.falar", falarRespostas ? "1" : "0"); if (falarRespostas) AssistenteDudoo.Voz.liberar(); else AssistenteDudoo.Voz.parar(); return; }
+    if (ev.target.classList && ev.target.classList.contains("catNome") && ev.target.dataset.acaoChange === "ncat-nome") {        // renomear categoria de nota
+      const id = ev.target.dataset.id, e = Dados.notaCategoriaErro(ev.target.value, id);
+      if (e) { const k = Dados.notaCategorias().find((c) => c.id === id); $("#fErro") && ($("#fErro").textContent = e); if (k) ev.target.value = k.nome; return; }
+      Dados.atualizar("notas_categorias", id, { nome: ev.target.value.replace(/\s+/g, " ").trim() }); sincronizar("notas_categorias"); if ($("#fErro")) $("#fErro").textContent = ""; return;
+    }
     if (ev.target.dataset && ev.target.dataset.combo) {
       const campo = $("#" + ev.target.dataset.combo), nova = ev.target.value === "__nova";
       campo.hidden = !nova; campo.value = nova ? "" : ev.target.value;

@@ -873,8 +873,16 @@
       ["Hoje", "Ontem", "Últimos 7 dias", "Últimos 30 dias", "Outubro", "2025"]);
     igual(["2026-11-20T09:15:00", "2026-11-19T22:00:00", "2026-11-18T08:00:00", "2026-09-09T08:00:00"].map((q) => Dados.notaRotuloData(n("a", q), hoje)), ["09:15", "ontem", "quarta-feira", "09/09/2026"]);
     const x = n("\n  Título aqui  \n\nSegunda linha\nterceira", "2026-11-20T09:15:00", { tags: ["Marketing - Conteudo", "x"] });
-    igual([Dados.tituloDaNota(x.texto), Dados.notaPrevia(x), Dados.notaPasta(x)], ["Título aqui", "Segunda linha", "Marketing - Conteudo"]);
-    igual([Dados.notaPrevia(n("só título", "")), Dados.notaPasta(n("a", ""))], ["", "Notas"]);
+    igual([Dados.tituloDaNota(x.texto), Dados.notaPrevia(x), Dados.notaPasta(Object.assign({}, x, { categoria: "k1" }), [{ id: "k1", nome: "Marketing" }])], ["Título aqui", "Segunda linha", "Marketing"]);
+    igual(Dados.notaPasta(Object.assign({}, x, { categoria: "apagada" }), []), "Geral");
+    igual([Dados.notaCategoriaErro("Geral"), Dados.notaCategoriaErro(" "), Dados.notaCategoriaErro("a,b"), Dados.notaCategoriaErro("Casa")], ["Já existe uma categoria com esse nome.", "Dê um nome para a categoria.", "O nome da categoria não pode ter vírgula.", ""]);
+    igual([Dados.notaPrevia(n("só título", "")), Dados.notaPasta(n("a", ""), [])], ["", "Geral"]);
+    const c1 = Dados.notaCategoriaNova("Casa"), c2 = Dados.notaCategoriaNova("Trabalho");
+    Dados.notaCategoriaMover(c2.id, -1);
+    igual(Dados.notaCategorias().map((k) => k.nome), ["Trabalho", "Casa"]);
+    igual(Dados.notaCategoriaErro("casa"), "Já existe uma categoria com esse nome.");
+    Dados.remover("notas_categorias", c1.id); Dados.remover("notas_categorias", c2.id);
+    igual(Dados.notaDataHora(n("a", "")), "");
   });
 
   await teste("mapa: lugar sem coordenadas e sem país entra pela cidade achada (igual ao computador)", () => {
