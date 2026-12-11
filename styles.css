@@ -341,3 +341,4 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .nota-editor b{font-weight:700}.nota-editor s{opacity:.8}
 .nota-cartao .nota-linha{border-radius:14px;padding:12px 16px}.nota-cartao .nota-linha b{font-size:15px}.nota-cartao .nota-linha .nota-pasta{font-size:12px;color:rgba(255,255,255,.58);margin-top:3px}
 .nota-corpo{margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--sec);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nota-menu button{display:flex;align-items:center}.nota-menu button.on::after{content:"✓";margin-left:auto;padding-left:14px}

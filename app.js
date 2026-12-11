@@ -601,6 +601,31 @@
     if (el.lastElementChild && el.lastElementChild.classList.contains("nt-tab")) el.appendChild(Object.assign(document.createElement("div"), { innerHTML: "<br>" }));
   }
   const editorNota = () => $("#ntTexto");
+  // desfazer próprio (o do navegador não funciona no iPhone): guarda o estado antes de cada digitação/apagada/formatação
+  let histNota = [], histUltimo = 0;
+  function instantaneoNota() {
+    const e = editorNota(), sel = getSelection(); let off = 0;
+    if (sel.rangeCount && e.contains(sel.anchorNode)) { const rg = document.createRange(); rg.selectNodeContents(e); rg.setEnd(sel.anchorNode, sel.anchorOffset); off = rg.toString().length; }
+    return { html: e.innerHTML, off };
+  }
+  function guardarHistorico(forcar) {
+    const e = editorNota(); if (!e) return;
+    const agora = Date.now(); if (!forcar && agora - histUltimo < 700) return;
+    const s = instantaneoNota(); if (histNota.length && histNota[histNota.length - 1].html === s.html) return;
+    histNota.push(s); if (histNota.length > 100) histNota.shift(); histUltimo = agora;
+  }
+  function desfazerNota() {
+    const e = editorNota(); if (!e) return;
+    const atual = e.innerHTML; let s; while ((s = histNota.pop()) && s.html === atual);
+    if (!s) return;
+    e.innerHTML = s.html; e.focus();
+    const it = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let resta = s.off, no, alvo = null;
+    while ((no = it.nextNode())) { if (resta <= no.length) { alvo = no; break; } resta -= no.length; }
+    const rg = document.createRange();
+    if (alvo) { rg.setStart(alvo, resta); rg.collapse(true); } else { rg.selectNodeContents(e); rg.collapse(false); }
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+    histUltimo = 0;
+  }
   const linhaDe = (no) => { const e = editorNota(); while (no && no.parentNode !== e) no = no.parentNode; return no && no.nodeType === 1 ? no : null; };
   function linhasSelecionadas() {
     const sel = getSelection(), e = editorNota(); if (!sel.rangeCount || !e) return [];
@@ -619,6 +644,8 @@
   function formatarNota(f) {
     const e = editorNota(); if (!e) return;
     if (!e.contains(document.activeElement)) e.focus();               // o botão não tira o foco; só devolve se ele já tinha saído
+    guardarHistorico(true);
+    if (f === "lista-0") { linhasSelecionadas().forEach((l) => { if (/^(ul|dash|ol)$/.test(l.dataset.l || "")) l.removeAttribute("data-l"); }); ajustarEditor(e); return; }
     if (f === "neg") document.execCommand("bold");
     else if (f === "ris") document.execCommand("strikeThrough");
     else if (f === "p" || /^h[123]$/.test(f)) linhasSelecionadas().forEach((l) => (f === "p" ? l.removeAttribute("data-l") : l.setAttribute("data-l", f)));
@@ -636,6 +663,7 @@
   document.addEventListener("selectionchange", () => { const b = $("#ntBarraTab"); if (b) b.hidden = !celulaAtual(); });
   document.addEventListener("beforeinput", (ev) => {
     const e = editorNota(); if (!e || !ev.target.closest || !ev.target.closest("#ntTexto")) return;
+    guardarHistorico(/^(delete|insertFromPaste|insertParagraph)/.test(ev.inputType));
     const td = celulaAtual();
     if (ev.inputType === "insertParagraph") {
       if (td) {                                          // Enter numa célula: vai para a de baixo (cria a linha se for a última)
@@ -657,7 +685,8 @@
       <div class="nota-barra"><span class="nota-aa"><button type="button" data-acao="nota-aa" aria-label="Tamanho do texto">Aa</button><div class="nota-menu" hidden>
         <button type="button" data-acao="nota-fmt" data-f="h1">Título</button><button type="button" data-acao="nota-fmt" data-f="h2">Cabeçalho</button><button type="button" data-acao="nota-fmt" data-f="h3">Subcabeçalho</button><button type="button" data-acao="nota-fmt" data-f="p">Corpo</button></div></span>
         <button type="button" data-acao="nota-fmt" data-f="neg" aria-label="Negrito"><b>B</b></button><button type="button" data-acao="nota-fmt" data-f="ris" aria-label="Riscado"><s>S</s></button>
-        <button type="button" data-acao="nota-fmt" data-f="ol" aria-label="Lista numerada">1.</button><button type="button" data-acao="nota-fmt" data-f="ul" aria-label="Lista com marcadores" style="font-size:26px">•</button><button type="button" data-acao="nota-fmt" data-f="dash" aria-label="Lista com traços">–</button>
+        <span class="nota-aa"><button type="button" data-acao="nota-lista" aria-label="Listas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button><div class="nota-menu" hidden>
+          <button type="button" data-acao="nota-fmt" data-f="lista-0" data-t="">Nenhum</button><button type="button" data-acao="nota-fmt" data-f="ul" data-t="ul">•&nbsp; Com marcadores</button><button type="button" data-acao="nota-fmt" data-f="dash" data-t="dash">–&nbsp; Com traços</button><button type="button" data-acao="nota-fmt" data-f="ol" data-t="ol">1.&nbsp; Com números</button></div></span>
         <button type="button" data-acao="nota-fmt" data-f="tabela" aria-label="Tabela"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button></div>
       <div class="nota-barra" id="ntBarraTab" hidden><button type="button" data-acao="nota-fmt" data-f="mais-linha">+ Linha</button><button type="button" data-acao="nota-fmt" data-f="mais-coluna">+ Coluna</button><button type="button" data-acao="nota-fmt" data-f="tirar-tabela" style="color:#ff8f7a">Tirar tabela</button></div>
       <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
@@ -665,6 +694,7 @@
       <p id="fErro" class="erro"></p>
       <div class="nota-rodape"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}</div>`);
     folha.classList.add("cheia");                    // a nota abre em tela cheia
+    histNota = []; histUltimo = 0;
   }
   function formGuia(i) {
     const v = (k) => esc(i ? i[k] || "" : "");
@@ -1382,9 +1412,17 @@
         fecharFolha(); desenhar(); sincronizar("delivery"); break;
       }
       case "filtro-nota": filtroNota = d.k; desenhar(); break;
-      case "nota-aa": { const m = folha.querySelector(".nota-menu"); m.hidden = !m.hidden; break; }
-      case "nota-fmt": { const m = folha.querySelector(".nota-menu"); if (m) m.hidden = true; formatarNota(d.f); break; }
-      case "nota-desfazer": { const tx = $("#ntTexto"); if (tx) { tx.focus(); document.execCommand("undo"); } break; }          // desfaz a última digitação/apagada sem fechar o teclado
+      case "nota-aa": case "nota-lista": {
+        const m = el.parentElement.querySelector(".nota-menu"), abrir = m.hidden;
+        folha.querySelectorAll(".nota-menu").forEach((x) => { x.hidden = true; });
+        if (abrir) {
+          if (d.acao === "nota-lista") { const atual = (linhasSelecionadas()[0] || {}).dataset; m.querySelectorAll("button").forEach((bt) => bt.classList.toggle("on", bt.dataset.t === ((atual && atual.l && /^(ul|dash|ol)$/.test(atual.l)) ? atual.l : ""))); }
+          m.hidden = false;
+        }
+        break;
+      }
+      case "nota-fmt": { folha.querySelectorAll(".nota-menu").forEach((x) => { x.hidden = true; }); formatarNota(d.f); break; }
+      case "nota-desfazer": desfazerNota(); break;          // desfaz a última digitação/apagada sem fechar o teclado
       case "ncat-nova": { const nome = $("#ncatNova").value, e = Dados.notaCategoriaErro(nome); if (e) { $("#fErro").textContent = e; break; } Dados.notaCategoriaNova(nome); sincronizar("notas_categorias"); desenhar(); break; }
       case "ncat-mover": Dados.notaCategoriaMover(d.id, Number(d.d)); sincronizar("notas_categorias"); desenhar(); break;
       case "ncat-apagar": {
