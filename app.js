@@ -559,8 +559,7 @@
       <label>Etiquetas (opcional)<input id="ntTags" value="${esc(n ? (n.tags || []).join(", ") : "")}" placeholder="casa, ideias, trabalho…"></label>
       <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar no topo</label>
       <p id="fErro" class="erro"></p>
-      <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="salvar-nota" data-id="${n ? n.id : ""}">Salvar</button></div>
-      ${n ? `<button class="link perigo" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}`);
+      <div class="duas ${n ? "tres" : ""}"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}<button class="btn p" data-acao="salvar-nota" data-id="${n ? n.id : ""}">Salvar</button></div>`);
   }
   function formGuia(i) {
     const v = (k) => esc(i ? i[k] || "" : "");
