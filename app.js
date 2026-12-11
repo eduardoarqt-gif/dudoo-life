@@ -337,7 +337,8 @@
       <button class="item-menu" data-acao="sub" data-s="mapa"><span>◍</span>Lugares &amp; Viagens<small>${Dados.itens("lugares").length} lugares · ${Dados.itens("destinos").length} destinos</small></button>
       <button class="item-menu" data-acao="sub" data-s="pessoas"><span>☺</span>Pessoas<small>${Dados.itens("pessoas").length} pessoas</small></button>
       <button class="item-menu" data-acao="sub" data-s="saude"><span>♥</span>Saúde &amp; Shape<small>Face ID</small></button>
-      <button class="item-menu" data-acao="sub" data-s="memoria"><span>⚙</span>Configurações<small>${Nuvem.disponivel() ? "sincronizado" : "só neste aparelho"}</small></button></button>`;
+      <button class="item-menu" data-acao="sub" data-s="memoria"><span>⚙</span>Configurações<small>${Nuvem.disponivel() ? "sincronizado" : "só neste aparelho"}</small></button>
+      <p class="peq" style="text-align:center;margin-top:18px;opacity:.6">Versão ${esc((window.DUDOO_CONFIG || {}).versao || "?")}</p>`;
   }
   const voltar = '<button class="link" data-acao="sub" data-s="menu">‹ Mais</button>';
 
