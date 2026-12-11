@@ -328,3 +328,4 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .topo .sync{margin-left:auto}
 .folha.cheia{background:#000}.folha.cheia .painel{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}.folha.cheia .painel .nota-editor{background:#1c1c1e;border-color:#2c2c2e}.folha.cheia .painel select,.folha.cheia .painel input:not([type=checkbox]){background:#1c1c1e;border-color:#2c2c2e}.folha.cheia .painel .btn:not(.p){background:#2c2c2e;border-color:#2c2c2e}
 .nota-topo{display:flex;align-items:center;justify-content:space-between}.nota-topo h2{margin:0}.nota-ok{width:44px;height:44px;border-radius:50%;border:0;background:#e6b00a;color:#000;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}.nota-rodape{display:flex;gap:10px}.nota-rodape .btn{flex:1;margin:0}
+.linha-cat input.campo{height:46px;margin:0;box-sizing:border-box}.linha-cat .btn{margin:0;height:46px}

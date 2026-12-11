@@ -370,12 +370,12 @@
 
   function telaNotasConfig() {                       // Configurações → Notas: categorias (valem na hora, iguais às do computador)
     const cats = Dados.notaCategorias();
-    const linhas = cats.map((k, i) => `<div class="linha-cat" data-cat="${k.id}"><input class="catNome" value="${esc(k.nome)}" aria-label="Nome da categoria" data-acao-change="ncat-nome" data-id="${k.id}">
+    const linhas = cats.map((k, i) => `<div class="linha-cat" data-cat="${k.id}"><input class="catNome campo" value="${esc(k.nome)}" aria-label="Nome da categoria" data-acao-change="ncat-nome" data-id="${k.id}">
       <button class="link" data-acao="ncat-mover" data-id="${k.id}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir">▲</button><button class="link" data-acao="ncat-mover" data-id="${k.id}" data-d="1" ${i === cats.length - 1 ? "disabled" : ""} aria-label="Descer">▼</button>
       <button class="link perigo" data-acao="ncat-apagar" data-id="${k.id}">Apagar</button></div>`).join("");
     return `${voltar}<h1>Configurações</h1>${abasConfig("notas-config")}<p class="peq">As categorias organizam as notas em pastas. Uma nota sem categoria fica em “Geral”. Apagar uma categoria manda as notas dela para “Geral”.</p>
       <div class="linha-cat"><b>Geral</b> <small>padrão (não muda de lugar nem se apaga)</small></div>${linhas}
-      <div class="linha-cat"><input id="ncatNova" placeholder="Nova categoria…"><button class="btn p" data-acao="ncat-nova">Adicionar</button></div><p id="fErro" class="erro"></p>`;
+      <div class="linha-cat"><input id="ncatNova" class="campo" placeholder="Nova categoria…"><button class="btn p" data-acao="ncat-nova">Adicionar</button></div><p id="fErro" class="erro"></p>`;
   }
 
   function telaMemoria() {
