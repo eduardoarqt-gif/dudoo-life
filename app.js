@@ -206,9 +206,11 @@
   const idDaLista = (k) => (k === "mercado" ? "supermercado" : k);        // a tela do Supermercado se chama "mercado" aqui
   const chaveDaLista = (k) => (k === "supermercado" ? "mercado" : k);
   // Cabeçalho de cada lista (12/12/2026): "‹ Listas" volta para a tela com todas as listas; no lugar do dropdown, o nome e a ação principal.
+  let tituloTopo = "";
   function abasListas(ativa, acao) {
     const entrada = Dados.listasEntradas(idDaLista(ativa)).map(([k, n]) => [chaveDaLista(k), n]).find(([k]) => k === ativa);
-    return `<button class="link" data-acao="sub" data-s="listas">‹ Listas</button><div class="linha-titulo"><h1>${esc(entrada ? entrada[1].replace(/^Compras · /, "") : "Lista")}</h1>${acao || ""}</div>`;
+    tituloTopo = entrada ? entrada[1].replace(/^Compras · /, "") : "Lista";          // o nome da lista vai para o topo, no lugar de "Dudoo Life"
+    return `<div class="linha-titulo"><button class="link" data-acao="sub" data-s="listas">‹ Listas</button>${acao || ""}</div>`;
   }
   const ICONES_LISTA = { tarefas: "☑", supermercado: "🛒", precos: "🏷", guia: "🧭", delivery: "🛵", vinhos: "🍷", notas: "📝", receitas: "🍳", filmes: "🎬", bucket: "✨", metas: "🎯" };
   function resumoDaLista(c) {                         // a frase pequena de cada lista na tela "Listas"
@@ -953,7 +955,10 @@
     const foco = document.activeElement && document.activeElement.id, val = foco && document.activeElement.value;
     if (palco) { palco.destruir(); palco = null; }
     cancelAnimationFrame(animVida);
+    tituloTopo = "";
     tela.innerHTML = TELAS[atual]();
+    const marca = document.querySelector(".marca");
+    if (marca) marca.innerHTML = tituloTopo ? esc(tituloTopo) : "Dudoo<i>Life</i>";
     if (atual === "vida" && modoVida === "caminho") iniciarCaminho();
     document.body.classList.toggle("interna", !(atual === "dia"));
     document.documentElement.classList.toggle("interna", !(atual === "dia"));
