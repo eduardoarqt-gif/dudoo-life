@@ -573,6 +573,7 @@
     },
     notaPrevia(n) { const l = this.notaTextoPlano((n && n.texto) || "").map((x) => x.trim()).filter(Boolean); return l.length > 1 ? l[1].slice(0, 140) : ""; },
     notaCategorias() { return this.itens("notas_categorias").sort((a, b) => ((Number(a.ordem) || 0) - (Number(b.ordem) || 0)) || normalizar(a.nome).localeCompare(normalizar(b.nome))); },
+    notaCorpo(n, k = 3) { return this.notaTextoPlano((n && n.texto) || "").map((x) => x.trim()).filter(Boolean).slice(1, 1 + k).map((x) => x.slice(0, 160)).join("\n"); },
     notaPasta(n, cats) { const c = (cats || this.notaCategorias()).find((k) => k.id === n.categoria); return c ? c.nome : "Geral"; },   // sem categoria (ou apagada) = Geral
     notaCategoriaErro(nome, idAtual) {                // devolve o texto do erro ou "" se o nome serve (mesmas regras do computador)
       const q = String(nome || "").replace(/\s+/g, " ").trim(); if (!q) return "Dê um nome para a categoria."; if (q.includes(",")) return "O nome da categoria não pode ter vírgula.";
