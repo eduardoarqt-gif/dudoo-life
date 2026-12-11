@@ -532,7 +532,7 @@
       <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="salvar-delivery" data-id="${d ? d.id : ""}">Salvar</button></div>
       ${d ? `<button class="link perigo" data-acao="excluir" data-col="delivery" data-id="${d.id}">Excluir</button>` : ""}`);
   }
-  // ---- notas: o computador sincroniza com o Simplenote (etiqueta dudoo-life); no celular elas também aparecem no app Simplenote
+  // ---- notas (só do app; a formatação mora no texto, ver Dados.notaLinhas)
   function telaNotas() {
     // cartões empilhados por período (Fixadas · Hoje · Ontem · Últimos 7 dias · Últimos 30 dias · mês · ano), como no app Notas do iPhone:
     // o título é a 1ª linha da nota; embaixo, a data e a linha seguinte; por último a “pasta” (a 1ª etiqueta)
@@ -546,27 +546,120 @@
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
       ${linhas || '<p class="vazio">Nenhuma nota ainda. Anote uma ideia, uma medida, um lembrete.</p>'}`;
   }
-  // Editor da nota (11/12/2026): a 1ª linha aparece maior e em negrito, como o título no app Notas do iPhone. Cada linha é um <div>.
-  const linhasDoEditor = (texto) => String(texto || "").split("\n").map((l) => `<div>${l ? esc(l) : "<br>"}</div>`).join("");
-  function textoDoEditor(el) {
-    return [...el.childNodes].map((no) => {
-      if (no.nodeType === 3) return no.textContent;
-      if (no.nodeName === "BR") return "";
-      const c = no.cloneNode(true); const ultimo = c.lastChild; if (ultimo && ultimo.nodeName === "BR") ultimo.remove();
-      c.querySelectorAll("br").forEach((x) => x.replaceWith("\n")); return c.textContent;
-    }).join("\n");
+  // Editor da nota (11/12/2026): a 1ª linha aparece maior e em negrito, como o título no app Notas do iPhone. Cada linha é um <div data-l="tipo">,
+  // o negrito é <b>, o riscado <s> e a tabela um bloco .nt-tab (formato do texto em Dados.notaLinhas; o computador usa o mesmo).
+  const htmlTrechos = (partes) => partes.filter((p) => p.t).map((p) => { let h = esc(p.t); if (p.s) h = `<s>${h}</s>`; if (p.b) h = `<b>${h}</b>`; return h; }).join("");
+  function linhasDoEditor(texto) {
+    const ls = Dados.notaLinhas(texto); if (!ls.length) return "<div><br></div>";
+    const html = ls.map((l) => {
+      if (l.tipo === "tabela") return `<div class="nt-tab" contenteditable="false"><table>${l.linhas.map((r) => `<tr>${r.map((c) => `<td contenteditable="true">${htmlTrechos(c) || "<br>"}</td>`).join("")}</tr>`).join("")}</table></div>`;
+      return `<div${l.tipo !== "p" ? ` data-l="${l.tipo}"` : ""}>${htmlTrechos(l.trechos) || "<br>"}</div>`;
+    }).join("");
+    return ls[ls.length - 1].tipo === "tabela" ? html + "<div><br></div>" : html;
   }
-  function ajustarEditor(el) {                         // garante que a 1ª linha é um <div> (é nele que fica o estilo de título)
-    if (!el.firstChild) { el.innerHTML = "<div><br></div>"; return; }
-    if (el.firstChild.nodeName !== "DIV") {
-      const d = document.createElement("div");
-      while (el.firstChild && el.firstChild.nodeName !== "DIV") d.appendChild(el.firstChild);
-      if (!d.firstChild || (d.childNodes.length === 1 && d.firstChild.nodeName === "BR")) d.innerHTML = "<br>";
-      el.insertBefore(d, el.firstChild);
+  const juntarTrechos = (ps) => ps.reduce((a, p) => { if (!p.t) return a; const u = a[a.length - 1]; if (u && u.b === p.b && u.s === p.s) u.t += p.t; else a.push({ t: p.t, b: p.b, s: p.s }); return a; }, []);
+  function trechosDoNo(no, est, saida) {
+    for (const f of no.childNodes) {
+      if (f.nodeType === 3) { if (f.textContent) saida.push({ t: f.textContent.replace(/​/g, ""), b: est.b, s: est.s }); }
+      else if (f.nodeType === 1 && f.nodeName !== "BR") {
+        const st = f.style || {};
+        const nova = { b: est.b || /^(B|STRONG)$/.test(f.nodeName) || st.fontWeight === "bold" || +st.fontWeight >= 600, s: est.s || /^(S|STRIKE|DEL)$/.test(f.nodeName) || /line-through/.test(st.textDecoration || st.textDecorationLine || "") };
+        if (/^(DIV|P)$/.test(f.nodeName)) saida.push({ t: "\n", b: false, s: false });
+        trechosDoNo(f, nova, saida);
+      }
     }
+    return saida;
   }
+  function textoDoEditor(el) {
+    const linhas = [], zero = { b: false, s: false };
+    const poe = (tipo, partes) => {                      // um "\n" dentro da linha (div dentro de div) vira linha nova
+      let atual = []; const grupos = [atual];
+      partes.forEach((p) => { if (p.t === "\n") { atual = []; grupos.push(atual); } else atual.push(p); });
+      grupos.forEach((g, n) => linhas.push({ tipo: n ? "p" : tipo, trechos: juntarTrechos(g), numero: 0, linhas: [] }));
+    };
+    [...el.childNodes].forEach((no) => {
+      if (no.nodeType === 3) { if (no.textContent) poe("p", [{ t: no.textContent, b: false, s: false }]); }
+      else if (no.nodeName === "BR") linhas.push({ tipo: "p", trechos: [], numero: 0, linhas: [] });
+      else if (no.nodeType === 1 && no.classList.contains("nt-tab")) {
+        const rows = [...no.querySelectorAll("tr")].map((tr) => [...tr.cells].map((td) => {
+          const ps = juntarTrechos(trechosDoNo(td, zero, []).map((p) => (p.t === "\n" ? { t: " ", b: false, s: false } : p)).map((p) => ({ t: p.t.replace(/\|/g, "/"), b: p.b, s: p.s })));
+          if (ps.length) { ps[0].t = ps[0].t.replace(/^\s+/, ""); ps[ps.length - 1].t = ps[ps.length - 1].t.replace(/\s+$/, ""); }
+          return ps;
+        }));
+        if (rows.length) linhas.push({ tipo: "tabela", trechos: [], numero: 0, linhas: rows });
+      } else if (no.nodeType === 1) poe(no.dataset.l || "p", trechosDoNo(no, zero, []));
+    });
+    return Dados.notaLinhasParaTexto(linhas);
+  }
+  function ajustarEditor(el) {                         // todo texto solto vira uma linha <div>; sempre sobra uma linha depois da tabela
+    if (!el.firstChild) { el.innerHTML = "<div><br></div>"; return; }
+    [...el.childNodes].forEach((no) => {
+      if (no.nodeType === 3 || (no.nodeType === 1 && !/^(DIV|BR)$/.test(no.nodeName))) {
+        const d = document.createElement("div"); no.replaceWith(d); d.appendChild(no);
+      } else if (no.nodeName === "BR") { const d = document.createElement("div"); no.replaceWith(d); d.appendChild(no); }
+    });
+    if (el.lastElementChild && el.lastElementChild.classList.contains("nt-tab")) el.appendChild(Object.assign(document.createElement("div"), { innerHTML: "<br>" }));
+  }
+  const editorNota = () => $("#ntTexto");
+  const linhaDe = (no) => { const e = editorNota(); while (no && no.parentNode !== e) no = no.parentNode; return no && no.nodeType === 1 ? no : null; };
+  function linhasSelecionadas() {
+    const sel = getSelection(), e = editorNota(); if (!sel.rangeCount || !e) return [];
+    const rg = sel.getRangeAt(0), a = linhaDe(rg.startContainer), z = linhaDe(rg.endContainer); if (!a || !z) return [];
+    const saida = []; for (let x = a; x; x = x.nextElementSibling) { if (!x.classList.contains("nt-tab")) saida.push(x); if (x === z) break; } return saida;
+  }
+  const celulaAtual = () => { const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); return el && el.closest ? el.closest("td") : null; };
+  const poeCursor = (el, fim) => { const rg = document.createRange(); rg.selectNodeContents(el); rg.collapse(!fim); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); };
+  function inserirTabela() {
+    const e = editorNota(), ls = linhasSelecionadas(), ref = ls[ls.length - 1] || e.lastElementChild;
+    const t = document.createElement("div"); t.className = "nt-tab"; t.contentEditable = "false";
+    t.innerHTML = `<table>${'<tr><td contenteditable="true"><br></td><td contenteditable="true"><br></td></tr>'.repeat(2)}</table>`;
+    if (ref) ref.after(t); else e.appendChild(t);
+    ajustarEditor(e); const td = t.querySelector("td"); td.focus(); poeCursor(td);
+  }
+  function formatarNota(f) {
+    const e = editorNota(); if (!e) return;
+    if (!e.contains(document.activeElement)) e.focus();               // o botão não tira o foco; só devolve se ele já tinha saído
+    if (f === "neg") document.execCommand("bold");
+    else if (f === "ris") document.execCommand("strikeThrough");
+    else if (f === "p" || /^h[123]$/.test(f)) linhasSelecionadas().forEach((l) => (f === "p" ? l.removeAttribute("data-l") : l.setAttribute("data-l", f)));
+    else if (f === "ul" || f === "dash" || f === "ol") { const ls = linhasSelecionadas(), todas = ls.length && ls.every((l) => l.dataset.l === f); ls.forEach((l) => (todas ? l.removeAttribute("data-l") : l.setAttribute("data-l", f))); }
+    else if (f === "tabela") { if (!celulaAtual()) inserirTabela(); }
+    else if (f === "mais-linha" || f === "mais-coluna" || f === "tirar-tabela") {
+      const td = celulaAtual(); if (!td) return;
+      const novo = () => { const c = document.createElement("td"); c.contentEditable = "true"; c.innerHTML = "<br>"; return c; };
+      if (f === "mais-linha") { const tr = td.parentElement, n = document.createElement("tr"); [...tr.cells].forEach(() => n.appendChild(novo())); tr.after(n); }
+      else if (f === "mais-coluna") { const i = td.cellIndex; [...td.closest("table").rows].forEach((tr) => tr.cells[i].after(novo())); }
+      else { const bloco = td.closest(".nt-tab"), prox = bloco.nextElementSibling; bloco.remove(); ajustarEditor(e); if (prox) poeCursor(prox); }
+    }
+    ajustarEditor(e);
+  }
+  document.addEventListener("selectionchange", () => { const b = $("#ntBarraTab"); if (b) b.hidden = !celulaAtual(); });
+  document.addEventListener("beforeinput", (ev) => {
+    const e = editorNota(); if (!e || !ev.target.closest || !ev.target.closest("#ntTexto")) return;
+    const td = celulaAtual();
+    if (ev.inputType === "insertParagraph") {
+      if (td) {                                          // Enter numa célula: vai para a de baixo (cria a linha se for a última)
+        ev.preventDefault(); const tr = td.parentElement; let prox = tr.nextElementSibling;
+        if (!prox) { formatarNota("mais-linha"); prox = tr.nextElementSibling; }
+        const c = prox && prox.cells[td.cellIndex]; if (c) { c.focus(); poeCursor(c); } return;
+      }
+      const l = linhaDe(getSelection().anchorNode), tipo = l && l.dataset.l;
+      if (tipo && /^(ul|dash|ol)$/.test(tipo) && !l.textContent.trim()) { ev.preventDefault(); l.removeAttribute("data-l"); return; }       // item vazio: sai da lista
+      setTimeout(() => { const cur = linhaDe(getSelection().anchorNode); if (!cur) return; if (!tipo || /^h[123]$/.test(tipo)) cur.removeAttribute("data-l"); else cur.setAttribute("data-l", tipo); }, 0);
+    } else if (ev.inputType === "deleteContentBackward" && !td) {          // Backspace no começo de uma linha com estilo tira o estilo
+      const sel = getSelection(), l = linhaDe(sel.anchorNode); if (!l || !l.dataset.l || !sel.isCollapsed) return;
+      const pre = document.createRange(); pre.selectNodeContents(l); pre.setEnd(sel.anchorNode, sel.anchorOffset);
+      if (!pre.toString()) { ev.preventDefault(); l.removeAttribute("data-l"); }
+    }
+  });
   function formNota(n) {
     abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></span></div>
+      <div class="nota-barra"><span class="nota-aa"><button type="button" data-acao="nota-aa" aria-label="Tamanho do texto">Aa</button><div class="nota-menu" hidden>
+        <button type="button" data-acao="nota-fmt" data-f="h1">Título</button><button type="button" data-acao="nota-fmt" data-f="h2">Cabeçalho</button><button type="button" data-acao="nota-fmt" data-f="h3">Subcabeçalho</button><button type="button" data-acao="nota-fmt" data-f="p">Corpo</button></div></span>
+        <button type="button" data-acao="nota-fmt" data-f="neg" aria-label="Negrito"><b>B</b></button><button type="button" data-acao="nota-fmt" data-f="ris" aria-label="Riscado"><s>S</s></button>
+        <button type="button" data-acao="nota-fmt" data-f="ol" aria-label="Lista numerada">1.</button><button type="button" data-acao="nota-fmt" data-f="ul" aria-label="Lista com marcadores" style="font-size:26px">•</button><button type="button" data-acao="nota-fmt" data-f="dash" aria-label="Lista com traços">–</button>
+        <button type="button" data-acao="nota-fmt" data-f="tabela" aria-label="Tabela"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button></div>
+      <div class="nota-barra" id="ntBarraTab" hidden><button type="button" data-acao="nota-fmt" data-f="mais-linha">+ Linha</button><button type="button" data-acao="nota-fmt" data-f="mais-coluna">+ Coluna</button><button type="button" data-acao="nota-fmt" data-f="tirar-tabela" style="color:#ff8f7a">Tirar tabela</button></div>
       <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
       <p id="fErro" class="erro"></p>
@@ -1163,7 +1256,7 @@
   }
 
   // ---------- eventos ----------
-  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".nota-desfazer")) ev.preventDefault(); });
+  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".nota-desfazer, .nota-barra button")) ev.preventDefault(); });
   // arrastar a nota para a direita fixa/desafixa (como no app Notas do iPhone)
   let arrasto = null, arrastou = false;
   document.addEventListener("pointerdown", (ev) => {
@@ -1289,6 +1382,8 @@
         fecharFolha(); desenhar(); sincronizar("delivery"); break;
       }
       case "filtro-nota": filtroNota = d.k; desenhar(); break;
+      case "nota-aa": { const m = folha.querySelector(".nota-menu"); m.hidden = !m.hidden; break; }
+      case "nota-fmt": { const m = folha.querySelector(".nota-menu"); if (m) m.hidden = true; formatarNota(d.f); break; }
       case "nota-desfazer": { const tx = $("#ntTexto"); if (tx) { tx.focus(); document.execCommand("undo"); } break; }          // desfaz a última digitação/apagada sem fechar o teclado
       case "ncat-nova": { const nome = $("#ncatNova").value, e = Dados.notaCategoriaErro(nome); if (e) { $("#fErro").textContent = e; break; } Dados.notaCategoriaNova(nome); sincronizar("notas_categorias"); desenhar(); break; }
       case "ncat-mover": Dados.notaCategoriaMover(d.id, Number(d.d)); sincronizar("notas_categorias"); desenhar(); break;
@@ -1306,7 +1401,7 @@
         const texto = textoDoEditor($("#ntTexto")).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, ""); if (!texto) { $("#fErro").textContent = "Escreva a nota."; return; }
         const campos = { texto, categoria: $("#ntCategoria").value };          // fixar é arrastando o cartão para o lado
         if (d.id) Dados.atualizar("notas", d.id, campos);
-        else Dados.adicionar("notas", Object.assign({ simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" }, campos));
+        else Dados.adicionar("notas", campos);
         fecharFolha(); desenhar(); sincronizar("notas"); break;
       }
       case "filtro-guia": filtroGuia = d.k; desenhar(); break;

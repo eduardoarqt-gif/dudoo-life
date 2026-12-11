@@ -706,8 +706,8 @@
 
   await teste("notas: ordem (fixadas primeiro), busca, título e etiquetas", () => {
     afirmar(Dados.COLECOES.includes("notas"));
-    const a = Dados.adicionar("notas", { texto: "\n Banana\nfruta", tags: ["casa"], fixada: false, simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" });
-    const b = Dados.adicionar("notas", { texto: "Laranja", tags: [], fixada: true, simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" });
+    const a = Dados.adicionar("notas", { texto: "\n Banana\nfruta", tags: ["casa"], fixada: false });
+    const b = Dados.adicionar("notas", { texto: "Laranja", tags: [], fixada: true });
     igual(Dados.notasOrdenadas().map((n) => n.id), [b.id, a.id]);
     igual(Dados.notasOrdenadas("fixadas").map((n) => n.id), [b.id]);
     igual(Dados.notasOrdenadas("tudo", "FRUTA").map((n) => n.id), [a.id]);
@@ -716,7 +716,18 @@
     igual(Dados.tituloDaNota(""), "Nota vazia");
     igual(Dados.etiquetasDeNota("casa, casa, dudoo-life,  ideias "), ["casa", "ideias"]);
     Dados.atualizar("notas", a.id, { texto: "Banana 2" });
-    igual(Dados.itens("notas").find((n) => n.id === a.id).simplenote_key, "");           // os campos do Simplenote não se perdem ao editar
+    igual(Dados.itens("notas").find((n) => n.id === a.id).texto, "Banana 2");
+  });
+
+  await teste("notas: formatação (negrito, riscado, títulos, listas, tabela) vai e volta e some do título/prévia", () => {
+    const txt = "# Réveillon\n**P12** - 1.200 e ~~caro~~\n1. um\n2. dois\n• bola\n- traço\n| A | B |\n|---|---|\n| **1** | 2 |\n\nfim 2**3";
+    const ls = Dados.notaLinhas(txt);
+    igual(ls.map((l) => l.tipo), ["h1", "p", "ol", "ol", "ul", "dash", "tabela", "p", "p"]);
+    igual(Dados.notaLinhasParaTexto(ls), txt);
+    igual(Dados.notaLinhasParaTexto(Dados.notaLinhas("1. a\n5. b\ntexto\n9. c")), "1. a\n2. b\ntexto\n1. c");
+    const n = { texto: "# **Compras** de ~~hoje~~\n| Item | Qtd |\n|---|---|\n| leite | 2 |\n1. pão" };
+    igual([Dados.tituloDaNota(n.texto), Dados.notaPrevia(n)], ["Compras de hoje", "Item · Qtd"]);
+    igual(Dados.notaTextoPlano("fim 2**3"), ["fim 2**3"]);
   });
 
   await teste("finanças: decisão (palpite × sua marca), assinaturas, economia e planejamento cortando", () => {

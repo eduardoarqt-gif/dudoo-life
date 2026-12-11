@@ -507,8 +507,51 @@
       return { total: t.length, vale: t.filter((i) => i.avaliacao === "vale").length, nao_vale: t.filter((i) => i.avaliacao === "nao_vale").length, medidas: t.filter((i) => i.tipo === "medida").length };
     },
 
-    // --- notas (21/10/2026): só do app (o computador importa do Simplenote, uma vez)
-    tituloDaNota(texto) { return String(texto || "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) || "Nota vazia"; },
+    // --- notas (21/10/2026): só do app
+    // formatação (11/12/2026; mesmas regras de app/services/nota_formato.py): **negrito** ~~riscado~~ · "# " "## " "### " títulos · "• " "- " "1. " listas · tabela com | a | b | e |---|---|
+    notaTrechos(texto) {                                // "**a** b" → [{t, b, s}] (marca sem par na linha vale como texto comum)
+      const partes = String(texto).split(/(\*\*|~~)/), par = { "**": partes.filter((p) => p === "**").length % 2 === 0, "~~": partes.filter((p) => p === "~~").length % 2 === 0 };
+      const saida = []; let b = false, s = false;
+      for (const p of partes) {
+        if ((p === "**" || p === "~~") && par[p]) { if (p === "**") b = !b; else s = !s; }
+        else if (p) { const u = saida[saida.length - 1]; if (u && u.b === b && u.s === s) u.t += p; else saida.push({ t: p, b, s }); }
+      }
+      return saida;
+    },
+    notaLinhas(texto) {                                 // texto da nota → [{tipo, trechos, numero, linhas}] (tipo: p h1 h2 h3 ul dash ol tabela)
+      const bruto = String(texto || "").replace(/\r\n/g, "\n").split("\n"), saida = []; let i = 0, numero = 0;
+      const abre = [["### ", "h3"], ["## ", "h2"], ["# ", "h1"], ["• ", "ul"], ["- ", "dash"]];
+      const celulas = (l) => { let c = l.trim(); if (c.startsWith("|")) c = c.slice(1); if (c.endsWith("|")) c = c.slice(0, -1); return c.split("|").map((x) => x.trim()); };
+      while (i < bruto.length) {
+        const l = bruto[i];
+        if (l.trimStart().startsWith("|")) {
+          const tab = { tipo: "tabela", trechos: [], numero: 0, linhas: [] };
+          while (i < bruto.length && bruto[i].trimStart().startsWith("|")) { if (!/^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(bruto[i].trim())) tab.linhas.push(celulas(bruto[i]).map((c) => this.notaTrechos(c))); i++; }
+          const colunas = Math.max(0, ...tab.linhas.map((r) => r.length)); tab.linhas.forEach((r) => { while (r.length < colunas) r.push([]); });
+          saida.push(tab); numero = 0; continue;
+        }
+        i++;
+        const m = /^(\d+)\. /.exec(l);
+        if (m) { numero++; saida.push({ tipo: "ol", trechos: this.notaTrechos(l.slice(m[0].length)), numero, linhas: [] }); continue; }
+        numero = 0; const a = abre.find(([p]) => l.startsWith(p));
+        saida.push(a ? { tipo: a[1], trechos: this.notaTrechos(l.slice(a[0].length)), numero: 0, linhas: [] } : { tipo: "p", trechos: this.notaTrechos(l), numero: 0, linhas: [] });
+      }
+      return saida;
+    },
+    notaTrechosParaTexto(partes) { return partes.filter((p) => p.t).map((p) => { let s = p.t; if (p.s) s = "~~" + s + "~~"; if (p.b) s = "**" + s + "**"; return s; }).join(""); },
+    notaLinhasParaTexto(linhas) {                       // o caminho de volta (o número da lista se refaz sozinho)
+      const prefixo = { h1: "# ", h2: "## ", h3: "### ", ul: "• ", dash: "- " }, saida = []; let numero = 0;
+      for (const l of linhas) {
+        if (l.tipo === "tabela") { numero = 0; l.linhas.forEach((r, n) => { saida.push("| " + r.map((c) => this.notaTrechosParaTexto(c)).join(" | ") + " |"); if (n === 0) saida.push("|" + r.map(() => "---").join("|") + "|"); }); }
+        else if (l.tipo === "ol") saida.push(`${++numero}. ` + this.notaTrechosParaTexto(l.trechos));
+        else { numero = 0; saida.push((prefixo[l.tipo] || "") + this.notaTrechosParaTexto(l.trechos)); }
+      }
+      return saida.join("\n");
+    },
+    notaTextoPlano(texto) {                             // as linhas da nota sem as marcas (título, prévia, busca)
+      return this.notaLinhas(texto).map((l) => l.tipo === "tabela" ? ((l.linhas[0] || []).map((c) => c.map((p) => p.t).join("").trim()).filter(Boolean).join(" · ")) : l.trechos.map((p) => p.t).join(""));
+    },
+    tituloDaNota(texto) { return this.notaTextoPlano(texto).map((l) => l.trim()).find(Boolean) || "Nota vazia"; },
     // lista em cartões, como no app Notas do iPhone (20/11/2026; mesmas regras de notas_service.agrupar/rotulo_data/previa/pasta)
     NOTAS_MESES: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
     NOTAS_DIAS: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
@@ -528,7 +571,7 @@
       if (dias <= 6) return this.NOTAS_DIAS[new Date(q.a, q.m - 1, q.d).getDay()];
       return String(q.d).padStart(2, "0") + "/" + String(q.m).padStart(2, "0") + "/" + q.a;
     },
-    notaPrevia(n) { const l = String((n && n.texto) || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean); return l.length > 1 ? l[1].slice(0, 140) : ""; },
+    notaPrevia(n) { const l = this.notaTextoPlano((n && n.texto) || "").map((x) => x.trim()).filter(Boolean); return l.length > 1 ? l[1].slice(0, 140) : ""; },
     notaCategorias() { return this.itens("notas_categorias").sort((a, b) => ((Number(a.ordem) || 0) - (Number(b.ordem) || 0)) || normalizar(a.nome).localeCompare(normalizar(b.nome))); },
     notaPasta(n, cats) { const c = (cats || this.notaCategorias()).find((k) => k.id === n.categoria); return c ? c.nome : "Geral"; },   // sem categoria (ou apagada) = Geral
     notaCategoriaErro(nome, idAtual) {                // devolve o texto do erro ou "" se o nome serve (mesmas regras do computador)
@@ -547,7 +590,7 @@
     },
     notasOrdenadas(filtro = "tudo", busca = "") {
       const termo = normalizar(busca);
-      return this.itens("notas").filter((n) => (filtro !== "fixadas" || n.fixada) && (!termo || normalizar(String(n.texto || "") + " " + (n.tags || []).join(" ") + " " + this.notaPasta(n)).includes(termo)))
+      return this.itens("notas").filter((n) => (filtro !== "fixadas" || n.fixada) && (!termo || normalizar(this.notaTextoPlano(n.texto || "").join(" ") + " " + (n.tags || []).join(" ") + " " + this.notaPasta(n)).includes(termo)))
         .sort((a, b) => ((!!b.fixada) - (!!a.fixada)) || String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
     },
     etiquetasDeNota(texto) {                           // "casa, casa, dudoo-life" → ["casa"]
