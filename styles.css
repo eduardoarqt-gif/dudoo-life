@@ -326,3 +326,4 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .nota-cartao{background:none;border:0;border-radius:0;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;flex-direction:column;gap:10px}.nota-cartao .nota-linha{background:var(--card);border:1px solid var(--line);border-radius:20px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}.nota-cartao .nota-linha+.nota-linha::before{display:none}
 .topo{padding-bottom:0}.marca:empty{display:none}.topo{min-height:0}
 .topo .sync{margin-left:auto}
+.folha.cheia{background:#000}.folha.cheia .painel{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}.folha.cheia .painel .nota-editor{background:#1c1c1e;border-color:#2c2c2e}.folha.cheia .painel select,.folha.cheia .painel input:not([type=checkbox]){background:#1c1c1e;border-color:#2c2c2e}.folha.cheia .painel .btn:not(.p){background:#2c2c2e;border-color:#2c2c2e}

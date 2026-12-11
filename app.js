@@ -567,7 +567,7 @@
   }
   function formNota(n) {
     abrirFolha(`<h2>${n ? "Editar nota" : "Nova nota"}</h2>
-      <label>Nota (a 1ª linha é o título)<div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
+      <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
       <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar</label>
       <p id="fErro" class="erro"></p>
