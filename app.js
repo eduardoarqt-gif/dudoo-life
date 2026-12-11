@@ -47,8 +47,9 @@
   // ---------- telas ----------
   function telaDia() {
     const e = Dados.estatisticas(), prox = e.proximo, rt = Dados.resumoTarefas();
-    const ult = e.ultimos.map((m) => { const t = Dados.TIPOS[m.tipo] || Dados.TIPOS.experiencia;
-      return `<li><span class="ic">${t.icone}</span><div><b>${esc(m.titulo)}</b><small>${Dados.isoParaBR(m.data)}</small></div></li>`; }).join("");
+    const ult = Dados.notasOrdenadas().slice(0, 4).map((n) => { const previa = Dados.notaPrevia(n);       // as 4 últimas notas, cada uma num cartão
+      return `<div class="nota-cartao nota-solta"><div class="nota-linha" data-acao="editar-nota" data-id="${n.id}" role="button" tabindex="0"><b>${esc(Dados.tituloDaNota(n.texto))}</b>
+        <small><span class="nota-data">${esc(Dados.notaRotuloData(n))}</span>${previa ? " " + esc(previa) : ""}</small></div></div>`; }).join("");
     const painelViagem = prox
       ? `<button class="painel-vidro" data-acao="aba" data-t="vida"><small>Próxima viagem</small><b>${esc(prox.titulo)}</b>
           <small>${Dados.diasAte(prox.data)} dias · ${Dados.isoParaBR(prox.data)}</small></button>` : "";
@@ -74,8 +75,8 @@
         <div><b>${prox ? Dados.diasAte(prox.data) : "—"}</b><small>${prox ? "dias até " + esc(prox.titulo) : "próximo marco"}</small></div>
       </div>
       ${doEscritorio ? `<h2>Do escritório · próximos 3 dias</h2><ul class="lista">${doEscritorio}</ul>` : ""}
-      <h2>Últimos momentos</h2>
-      ${ult ? `<ul class="lista">${ult}</ul>` : '<p class="vazio">Nada por aqui ainda. Abra “Minha vida” e conte o primeiro momento.</p>'}`;
+      <h2>Últimas notas</h2>
+      ${ult || '<p class="vazio">Nenhuma nota ainda. Abra Notas e escreva a primeira.</p>'}`;
   }
 
   function telaVida() {
