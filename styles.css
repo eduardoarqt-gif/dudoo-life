@@ -263,7 +263,7 @@ img.avatar{object-fit:cover;}.foto-contatinho{display:block;width:96px;height:96
 
 .nota-grupo{margin:18px 0 8px;font-size:21px}
 .nota-cartao{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.nota-solta{margin-bottom:10px}
+.nota-solta{margin-bottom:10px;flex:none}
 .nota-linha{display:block;padding:11px 16px;cursor:pointer;position:relative}
 .nota-linha+.nota-linha::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:rgba(255,255,255,.18)}
 .nota-linha b{display:block;font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
