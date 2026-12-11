@@ -329,6 +329,7 @@
     if (sub === "delivery") return telaDelivery();
     const rt = Dados.resumoTarefas(), faltam = Dados.itens("supermercado").filter((i) => !i.comprado).length;
     return `<h1>Mais</h1>
+      <button class="item-menu" data-acao="aba" data-t="assistente"><span>✦</span>Assistente<small>Pergunte ao Dudoo</small></button>
       <button class="item-menu" data-acao="sub" data-s="garagem"><span>◉</span>Garagem &amp; Wishlist<small>${Dados.itens("garagem").length} carros</small></button>
       <button class="item-menu" data-acao="sub" data-s="guarda_roupa"><span>👔</span>Guarda-roupa<small>${Dados.itens("roupas").length} peças</small></button>
       <button class="item-menu" data-acao="sub" data-s="financas"><span>$</span>Finanças<small>Face ID</small></button>
@@ -984,7 +985,7 @@
         if (est.erro || (est.total && est.carregados >= est.total)) aviso.remove(); else aviso.textContent = `Carregando os carros… ${est.carregados}/${est.total}`;
       });
     } else if (pal && window.Garagem3D) { const carro = Dados.itens("garagem").find((x) => x.id === carroSel); palco = Garagem3D.montar(pal, carro); }
-    const abaAtiva = atual === "mais" && SUBS_LISTAS.includes(sub) ? "listas" : atual;       // o botão Listas acende dentro de qualquer lista
+    const abaAtiva = atual === "mais" && sub === "notas" ? "notas" : atual === "mais" && SUBS_LISTAS.includes(sub) ? "listas" : atual === "assistente" ? "mais" : atual;       // Listas acende dentro das listas; Notas na própria tela; Mais acende no Assistente
     document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("on", b.dataset.tela === abaAtiva));
     if (foco && $("#" + foco) && val != null) { $("#" + foco).value = val; $("#" + foco).focus(); }
     const c = $("#chat"); if (c) c.scrollTop = c.scrollHeight;
@@ -1146,6 +1147,7 @@
       return;
     }
     const aba = ev.target.closest(".abas button");
+    if (aba && aba.dataset.tela === "notas") { atual = "mais"; sub = "notas"; desenhar(); return; }          // o botão Notas abre direto as notas
     if (aba && aba.dataset.tela === "listas") { atual = "mais"; sub = "listas"; desenhar(); return; }          // abre a tela com todas as listas
     if (aba) { atual = aba.dataset.tela; sub = "menu"; desenhar(); return; }
     const marco = ev.target.closest(".marco");
