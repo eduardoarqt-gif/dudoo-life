@@ -434,6 +434,10 @@
     for (const f of ["casa", "escritorio"]) afirmar(Dados.guiaOrdenado(f).some((i) => i.id === copo.id));
     igual([Dados.linkWeb("loja.com.br/x"), Dados.linkWeb(""), Dados.linkWeb("javascript:alert(1)")], ["https://loja.com.br/x", "", null]);
     Dados.remover("guia_compras", copo.id);
+    const perfume = Dados.anotarGuia("Perfume do teste", "testar");
+    afirmar(Dados.guiaOrdenado("testar").some((i) => i.id === perfume.id));
+    igual(Dados.avaliarGuia(perfume.id, "vale").avaliacao, "vale");
+    Dados.remover("guia_compras", perfume.id);
   });
 
   await teste("metas: ordem, concluir/reabrir e resumo (mesma regra do computador)", () => {

@@ -448,12 +448,12 @@
 
   // ---- guia de compras: o que vale a pena (ou não) e os tamanhos/medidas
   function telaGuia() {
-    const filtros = [["tudo", "Tudo"], ["casa", "Uso em casa"], ["escritorio", "No escritório"], ["vale", "Vale a pena"], ["nao_vale", "Não vale"], ["medida", "Tamanhos e medidas"]], r = Dados.resumoGuia();
+    const filtros = [["tudo", "Tudo"], ["casa", "Uso em casa"], ["escritorio", "No escritório"], ["testar", "Quero testar"], ["vale", "Vale a pena"], ["nao_vale", "Não vale"], ["medida", "Tamanhos e medidas"]], r = Dados.resumoGuia();
     const linha = (i) => {
       const joinha = i.tipo === "medida" ? '<span class="selo">📏 medida</span>'
         : `<span class="joinhas"><button class="joinha ${i.avaliacao === "nao_vale" ? "on nao" : ""}" data-acao="joinha" data-v="nao_vale" data-id="${i.id}" aria-label="Não vale a pena" aria-pressed="${i.avaliacao === "nao_vale"}">👎</button><button class="joinha ${i.avaliacao === "vale" ? "on vale" : ""}" data-acao="joinha" data-v="vale" data-id="${i.id}" aria-label="Vale a pena" aria-pressed="${i.avaliacao === "vale"}">👍</button></span>`;
       const detalhe = i.tipo === "medida" ? i.medidas : [i.categoria && i.categoria !== "outro" ? Dados.CATEGORIAS_GUIA[i.categoria] : "", i.marca, i.onde, i.preco ? reais(i.preco) : ""].filter(Boolean).join(" · ");
-      const nota = String(i.nota || "").split(/\r?\n/)[0], sub = [Dados.ICONES_DESTINO[i.onde_uso], detalhe, nota].filter(Boolean).join(" · ");
+      const nota = String(i.nota || "").split(/\r?\n/)[0], sub = [i.avaliacao === "testar" ? "Quero testar" : "", Dados.ICONES_DESTINO[i.onde_uso], detalhe, nota].filter(Boolean).join(" · ");
       const foto = LugaresFotos.doLugar(i.id)[0], loja = /^https?:\/\//i.test(i.link || "") ? `<a class="btn" href="${esc(i.link)}" target="_blank" rel="noopener" aria-label="Abrir a loja">Loja</a>` : "";
       return `<div class="linha-lugar ord" data-id="${i.id}"><span class="alca" aria-label="Arrastar">⠿</span>${foto ? `<button type="button" class="gd-foto" data-acao="lfoto-ver" data-id="${foto.id}" aria-label="Ampliar a foto"><img data-lfoto="${esc(foto.foto)}" alt=""></button>` : ""}<div data-acao="editar-guia" data-id="${i.id}" style="flex:1;cursor:pointer"><b>${esc(i.titulo)}</b>
         ${sub ? `<small>${esc(sub)}</small>` : ""}</div>${loja}${joinha}</div>`;
@@ -530,7 +530,7 @@
       <label>Produto ou item<input id="gdTitulo" value="${v("titulo")}" placeholder="Ex.: Tênis Nike Pegasus · Camisa social" autocapitalize="sentences"></label>
       <div class="duas"><label>Tipo<select id="gdTipo">${opcoesDe(Dados.TIPOS_GUIA, i ? i.tipo : "produto")}</select></label>
       <label>Categoria<select id="gdCat">${opcoesDe(Dados.CATEGORIAS_GUIA, i ? i.categoria : "outro")}</select></label></div>
-      <div class="duas"><label>Vale a pena?<select id="gdAval">${opcoesDe(Dados.AVALIACOES_GUIA, i ? i.avaliacao || "" : "")}</select></label>
+      <div class="duas"><label>Opinião<select id="gdAval">${opcoesDe(Dados.AVALIACOES_GUIA, i ? i.avaliacao || "" : "")}</select></label>
       <label>Preço (R$)<input id="gdPreco" inputmode="decimal" value="${i && i.preco ? String(i.preco).replace(".", ",") : ""}"></label></div>
       <div class="duas"><label>Marca / modelo<input id="gdMarca" value="${v("marca")}"></label><label>Onde comprou ou viu<input id="gdOnde" value="${v("onde")}"></label></div>
       <div class="duas"><label>Onde uso<select id="gdUso">${opcoesDe(Dados.DESTINOS_MERCADO, i ? i.onde_uso || "" : "", true)}</select></label>
@@ -629,7 +629,7 @@
   function adicionarGuia() {
     const campo = $("#novoGuia"), nome = campo.value.trim().replace(/\s+/g, " "); if (!nome) return;
     if (Dados.guiaRepetido(nome)) { alert(`“${nome}” já está no guia.`); campo.focus(); return; }
-    Dados.anotarGuia(nome);
+    Dados.anotarGuia(nome, filtroGuia === "testar" ? "testar" : "vale");
     campo.value = "";
     desenhar(); const novo = $("#novoGuia"); if (novo) { novo.value = ""; novo.focus(); } sincronizar("guia_compras");
   }

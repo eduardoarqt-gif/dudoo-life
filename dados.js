@@ -65,7 +65,7 @@
   const mesmaLista = (a, b) => { a = a || "casa"; b = b || "casa"; return a === b || a === "ambos" || b === "ambos"; };   // "ambos" vale para os dois
   // Guia de compras (21/10/2026): mesmas regras de listas_service.GuiaComprasService
   const TIPOS_GUIA = { produto: "Produto", medida: "Tamanho / medida" };
-  const AVALIACOES_GUIA = { "": "Sem opinião", vale: "Vale a pena", nao_vale: "Não vale a pena" };
+  const AVALIACOES_GUIA = { "": "Sem opinião", testar: "Quero testar", vale: "Vale a pena", nao_vale: "Não vale a pena" };
   const CATEGORIAS_GUIA = { roupa: "Roupa", calcado: "Calçado", casa: "Casa e móveis", eletro: "Eletro e eletrônicos", mercado: "Mercado",
     beleza: "Beleza e saúde", escritorio: "Escritório", outro: "Outro" };
   // Delivery (27/10/2026): mesmas regras de listas_service.DeliveryService
@@ -449,7 +449,7 @@
     },
     guiaOrdenado(filtro = "tudo", busca = "") {
       const termo = normalizar(busca), cats = Object.keys(CATEGORIAS_GUIA);
-      const lista = this.itens("guia_compras").filter((i) => (filtro === "tudo" || (filtro === "vale" ? i.avaliacao === "vale" : filtro === "nao_vale" ? i.avaliacao === "nao_vale"
+      const lista = this.itens("guia_compras").filter((i) => (filtro === "tudo" || (filtro === "testar" ? i.avaliacao === "testar" : filtro === "vale" ? i.avaliacao === "vale" : filtro === "nao_vale" ? i.avaliacao === "nao_vale"
         : filtro === "medida" ? i.tipo === "medida" : filtro === "casa" || filtro === "escritorio" ? !!i.onde_uso && mesmaLista(i.onde_uso, filtro) : i.tipo === "produto"))
         && (!termo || normalizar([i.titulo, i.marca, i.onde, i.medidas, i.nota, CATEGORIAS_GUIA[i.categoria]].join(" ")).includes(termo)))
         .sort((a, b) => ((cats.indexOf(a.categoria) + 1 || 99) - (cats.indexOf(b.categoria) + 1 || 99)) || normalizar(a.titulo).localeCompare(normalizar(b.titulo)));
@@ -492,10 +492,10 @@
 
     // Anotação rápida (18/11/2026): só o nome, entra no FIM, recusa repetido (mesmas regras de GuiaComprasService.anotar/avaliar)
     guiaRepetido(titulo) { const n = normalizar(titulo); return this.itens("guia_compras").some((i) => normalizar(i.titulo) === n); },
-    anotarGuia(titulo) {
+    anotarGuia(titulo, avaliacao = "vale") {
       const limpo = String(titulo || "").replace(/\s+/g, " ").trim(); if (!limpo || this.guiaRepetido(limpo)) return null;
       const fim = this.itens("guia_compras").reduce((m, i) => Math.max(m, i.ordem || 0), 0) + 1;
-      return this.adicionar("guia_compras", { titulo: limpo, tipo: "produto", categoria: "outro", avaliacao: "vale", marca: "", onde: "", preco: null, medidas: "", nota: "", ordem: fim });
+      return this.adicionar("guia_compras", { titulo: limpo, tipo: "produto", categoria: "outro", avaliacao, marca: "", onde: "", preco: null, medidas: "", nota: "", ordem: fim });
     },
     avaliarGuia(id, avaliacao) {                       // 👍/👎; tocar de novo no mesmo tira a opinião
       const i = this.itens("guia_compras").find((x) => x.id === id); if (!i) return null;
