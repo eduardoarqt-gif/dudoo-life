@@ -566,7 +566,7 @@
     }
   }
   function formNota(n) {
-    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer">↶</button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar">✓</button></span></div>
+    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></span></div>
       <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
       <p id="fErro" class="erro"></p>
