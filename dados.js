@@ -529,7 +529,8 @@
       return String(q.d).padStart(2, "0") + "/" + String(q.m).padStart(2, "0") + "/" + q.a;
     },
     notaPrevia(n) { const l = String((n && n.texto) || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean); return l.length > 1 ? l[1].slice(0, 140) : ""; },
-    notaPasta(n) { return (n.tags || []).length ? String(n.tags[0]) : "Notas"; },
+    notaPasta(n) { return (n.tags || []).length ? String(n.tags[0]) : "Geral"; },
+    notaDataHora(n) { const q = this._quandoNota(n); return q ? String(q.d).padStart(2, "0") + "/" + String(q.m).padStart(2, "0") + "/" + q.a + " " + q.h + ":" + q.min : ""; },
     notasAgrupadas(filtro = "tudo", busca = "", hoje = new Date()) {       // [[grupo, notas]] na ordem de notasOrdenadas
       const grupos = new Map(); this.notasOrdenadas(filtro, busca).forEach((n) => { const g = this.notaGrupo(n, hoje); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(n); });
       return Array.from(grupos.entries());

@@ -528,7 +528,7 @@
     const linhas = Dados.notasAgrupadas(filtroNota, buscaNota).map(([grupo, notas]) => `<h2 class="nota-grupo">${esc(grupo)}</h2><div class="nota-cartao">${notas.map((n) => {
       const previa = Dados.notaPrevia(n);
       return `<div class="nota-linha" data-acao="editar-nota" data-id="${n.id}" role="button" tabindex="0"><b>${esc(Dados.tituloDaNota(n.texto))}</b>
-        <small><span class="nota-data">${esc(Dados.notaRotuloData(n))}</span>${previa ? " " + esc(previa) : ""}</small><small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n))}</small></div>`;
+        ${previa ? `<small>${esc(previa)}</small>` : ""}<small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n))} · ${esc(Dados.notaDataHora(n))}</small></div>`;
     }).join("")}</div>`).join("");
     return `${abasListas("notas", `<div class="seletor-listas" style="width:100%"><input id="buscaNota" class="campo" placeholder="Buscar…" value="${esc(buscaNota)}" style="flex:1;margin:0;min-width:0"><button class="btn p" data-acao="nova-nota">+ Nota</button></div>`)}
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
