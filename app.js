@@ -602,7 +602,7 @@
   }
   const editorNota = () => $("#ntTexto");
   // desfazer próprio (o do navegador não funciona no iPhone): guarda o estado antes de cada digitação/apagada/formatação
-  let histNota = [], histUltimo = 0;
+  let histNota = [], refazNota = [], histUltimo = 0;
   function instantaneoNota() {
     const e = editorNota(), sel = getSelection(); let off = 0;
     if (sel.rangeCount && e.contains(sel.anchorNode)) { const rg = document.createRange(); rg.selectNodeContents(e); rg.setEnd(sel.anchorNode, sel.anchorOffset); off = rg.toString().length; }
@@ -612,12 +612,10 @@
     const e = editorNota(); if (!e) return;
     const agora = Date.now(); if (!forcar && agora - histUltimo < 700) return;
     const s = instantaneoNota(); if (histNota.length && histNota[histNota.length - 1].html === s.html) return;
-    histNota.push(s); if (histNota.length > 100) histNota.shift(); histUltimo = agora;
+    histNota.push(s); if (histNota.length > 100) histNota.shift(); histUltimo = agora; refazNota = [];
   }
-  function desfazerNota() {
-    const e = editorNota(); if (!e) return;
-    const atual = e.innerHTML; let s; while ((s = histNota.pop()) && s.html === atual);
-    if (!s) return;
+  function restaurarNota(s) {
+    const e = editorNota();
     e.innerHTML = s.html; e.focus();
     const it = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let resta = s.off, no, alvo = null;
     while ((no = it.nextNode())) { if (resta <= no.length) { alvo = no; break; } resta -= no.length; }
@@ -625,6 +623,16 @@
     if (alvo) { rg.setStart(alvo, resta); rg.collapse(true); } else { rg.selectNodeContents(e); rg.collapse(false); }
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg);
     histUltimo = 0;
+  }
+  function desfazerNota() {
+    const e = editorNota(); if (!e) return;
+    const atual = instantaneoNota(); let s; while ((s = histNota.pop()) && s.html === atual.html);
+    if (!s) return;
+    refazNota.push(atual); restaurarNota(s);
+  }
+  function refazerNota() {
+    const e = editorNota(); if (!e || !refazNota.length) return;
+    histNota.push(instantaneoNota()); restaurarNota(refazNota.pop());
   }
   const linhaDe = (no) => { const e = editorNota(); while (no && no.parentNode !== e) no = no.parentNode; return no && no.nodeType === 1 ? no : null; };
   function linhasSelecionadas() {
@@ -681,7 +689,7 @@
     }
   });
   function formNota(n) {
-    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></span></div>
+    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-refazer" aria-label="Refazer" title="Refazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></span></div>
       <div class="nota-barra"><span class="nota-aa"><button type="button" data-acao="nota-aa" aria-label="Tamanho do texto">Aa</button><div class="nota-menu" hidden>
         <button type="button" data-acao="nota-fmt" data-f="h1">Título</button><button type="button" data-acao="nota-fmt" data-f="h2">Cabeçalho</button><button type="button" data-acao="nota-fmt" data-f="h3">Subcabeçalho</button><button type="button" data-acao="nota-fmt" data-f="p">Corpo</button></div></span>
         <button type="button" data-acao="nota-fmt" data-f="neg" aria-label="Negrito"><b>B</b></button><button type="button" data-acao="nota-fmt" data-f="ris" aria-label="Riscado"><s>S</s></button>
@@ -694,7 +702,7 @@
       <p id="fErro" class="erro"></p>
       <div class="nota-rodape"><button class="btn" data-acao="fechar">Cancelar</button>${n ? `<button class="btn" style="color:#ff8f7a" data-acao="excluir" data-col="notas" data-id="${n.id}">Excluir</button>` : ""}</div>`);
     folha.classList.add("cheia");                    // a nota abre em tela cheia
-    histNota = []; histUltimo = 0;
+    histNota = []; refazNota = []; histUltimo = 0;
   }
   function formGuia(i) {
     const v = (k) => esc(i ? i[k] || "" : "");
@@ -1422,7 +1430,8 @@
         break;
       }
       case "nota-fmt": { folha.querySelectorAll(".nota-menu").forEach((x) => { x.hidden = true; }); formatarNota(d.f); break; }
-      case "nota-desfazer": desfazerNota(); break;          // desfaz a última digitação/apagada sem fechar o teclado
+      case "nota-desfazer": desfazerNota(); break;
+      case "nota-refazer": refazerNota(); break;          // desfaz a última digitação/apagada sem fechar o teclado
       case "ncat-nova": { const nome = $("#ncatNova").value, e = Dados.notaCategoriaErro(nome); if (e) { $("#fErro").textContent = e; break; } Dados.notaCategoriaNova(nome); sincronizar("notas_categorias"); desenhar(); break; }
       case "ncat-mover": Dados.notaCategoriaMover(d.id, Number(d.d)); sincronizar("notas_categorias"); desenhar(); break;
       case "ncat-apagar": {
