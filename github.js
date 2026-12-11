@@ -28,7 +28,13 @@
       if (!r.ok) throw new Error("GitHub respondeu " + r.status);
       const j = await r.json();
       let doc = { versao: 1, itens: [] };
-      try { doc = JSON.parse(b64decode(j.content)); } catch (e) { /* arquivo vazio */ }
+      let texto = j.content ? b64decode(j.content) : "";
+      if (!j.content && j.size > 0) {                       // acima de 1 MB o GitHub não manda o conteúdo: busca o arquivo cru
+        const cru = await this.fetchFn(`${this._url(nome)}?t=${Date.now()}`, { cache: "no-store", headers: this._cab({ Accept: "application/vnd.github.raw+json" }) });
+        if (!cru.ok) throw new Error("GitHub respondeu " + cru.status);
+        texto = await cru.text();
+      }
+      try { doc = JSON.parse(texto); } catch (e) { /* arquivo vazio */ }
       if (!doc || !Array.isArray(doc.itens)) doc = { versao: 1, itens: [] };
       return { doc, etag: j.sha };
     },

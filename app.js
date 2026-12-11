@@ -65,6 +65,7 @@
         <button class="busca-ia" data-acao="aba" data-t="assistente"><span>Pergunte ao Dudoo…</span><span class="mic-inicio" data-acao="ditar-inicio" role="button" aria-label="Falar com o Dudoo">🎙</span></button>
       </section>
       <div class="atalhos"><button class="chip on" data-acao="sub-mais" data-s="mercado">Supermercado</button>
+        <button class="chip" data-acao="sub-mais" data-s="notas">Notas</button>
         <button class="chip" data-acao="sub-mais" data-s="garagem">Garagem</button>
         <button class="chip" data-acao="sub-mais" data-s="bucket">Bucket list</button></div></div>
       <div class="indicadores" style="margin-top:22px">
@@ -510,7 +511,7 @@
         <small><span class="nota-data">${esc(Dados.notaRotuloData(n))}</span>${previa ? " " + esc(previa) : ""}</small><small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n))}</small></div>`;
     }).join("")}</div>`).join("");
     return `${abasListas("notas", '<button class="btn p" data-acao="nova-nota">+ Nota</button>')}
-      <p class="peq">${Dados.itens("notas").length} nota(s) · a 1ª linha é o título · o computador as sincroniza com o Simplenote (etiqueta dudoo-life)</p>
+      <p class="peq">${Dados.itens("notas").length} nota(s) · a 1ª linha é o título</p>
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
       <input id="buscaNota" class="campo" placeholder="Buscar…" value="${esc(buscaNota)}" style="margin:6px 0">
       ${linhas || '<p class="vazio">Nenhuma nota ainda. Anote uma ideia, uma medida, um lembrete.</p>'}`;

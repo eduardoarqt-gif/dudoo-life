@@ -507,7 +507,7 @@
       return { total: t.length, vale: t.filter((i) => i.avaliacao === "vale").length, nao_vale: t.filter((i) => i.avaliacao === "nao_vale").length, medidas: t.filter((i) => i.tipo === "medida").length };
     },
 
-    // --- notas (21/10/2026): o computador sincroniza com o Simplenote (etiqueta dudoo-life); aqui só se lê e edita
+    // --- notas (21/10/2026): só do app (o computador importa do Simplenote, uma vez)
     tituloDaNota(texto) { return String(texto || "").split(/\r?\n/).map((l) => l.trim()).find(Boolean) || "Nota vazia"; },
     // lista em cartões, como no app Notas do iPhone (20/11/2026; mesmas regras de notas_service.agrupar/rotulo_data/previa/pasta)
     NOTAS_MESES: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
