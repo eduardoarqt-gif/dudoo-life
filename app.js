@@ -534,9 +534,28 @@
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
       ${linhas || '<p class="vazio">Nenhuma nota ainda. Anote uma ideia, uma medida, um lembrete.</p>'}`;
   }
+  // Editor da nota (11/12/2026): a 1ª linha aparece maior e em negrito, como o título no app Notas do iPhone. Cada linha é um <div>.
+  const linhasDoEditor = (texto) => String(texto || "").split("\n").map((l) => `<div>${l ? esc(l) : "<br>"}</div>`).join("");
+  function textoDoEditor(el) {
+    return [...el.childNodes].map((no) => {
+      if (no.nodeType === 3) return no.textContent;
+      if (no.nodeName === "BR") return "";
+      const c = no.cloneNode(true); const ultimo = c.lastChild; if (ultimo && ultimo.nodeName === "BR") ultimo.remove();
+      c.querySelectorAll("br").forEach((x) => x.replaceWith("\n")); return c.textContent;
+    }).join("\n");
+  }
+  function ajustarEditor(el) {                         // garante que a 1ª linha é um <div> (é nele que fica o estilo de título)
+    if (!el.firstChild) { el.innerHTML = "<div><br></div>"; return; }
+    if (el.firstChild.nodeName !== "DIV") {
+      const d = document.createElement("div");
+      while (el.firstChild && el.firstChild.nodeName !== "DIV") d.appendChild(el.firstChild);
+      if (!d.firstChild || (d.childNodes.length === 1 && d.firstChild.nodeName === "BR")) d.innerHTML = "<br>";
+      el.insertBefore(d, el.firstChild);
+    }
+  }
   function formNota(n) {
     abrirFolha(`<h2>${n ? "Editar nota" : "Nova nota"}</h2>
-      <label>Nota (a 1ª linha é o título)<textarea id="ntTexto" rows="12" autocapitalize="sentences">${esc(n ? n.texto || "" : "")}</textarea></label>
+      <label>Nota (a 1ª linha é o título)<div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Etiquetas (opcional)<input id="ntTags" value="${esc(n ? (n.tags || []).join(", ") : "")}" placeholder="casa, ideias, trabalho…"></label>
       <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar no topo</label>
       <p id="fErro" class="erro"></p>
@@ -1135,10 +1154,10 @@
   // ---------- eventos ----------
   document.addEventListener("click", async (ev) => {
     if (ev.target === folha && $("#ntTexto")) {         // toque fora da nota: salva o que foi digitado (nota vazia ou sem mudança só fecha)
-      const tx = $("#ntTexto"), tg = $("#ntTags"), fx = $("#ntFixada");
-      const mudou = tx.value !== tx.defaultValue || tg.value !== tg.defaultValue || fx.checked !== fx.defaultChecked;
+      const tx = $("#ntTexto"), tg = $("#ntTags"), fx = $("#ntFixada"), escrito = textoDoEditor(tx);
+      const mudou = escrito !== tx.dataset.orig || tg.value !== tg.defaultValue || fx.checked !== fx.defaultChecked;
       const salvar = folha.querySelector('[data-acao="salvar-nota"]');
-      if (mudou && tx.value.trim() && salvar) salvar.click(); else fecharFolha();
+      if (mudou && escrito.trim() && salvar) salvar.click(); else fecharFolha();
       return;
     }
     const aba = ev.target.closest(".abas button");
@@ -1242,7 +1261,7 @@
       case "nova-nota": formNota(null); break;
       case "editar-nota": formNota(Dados.itens("notas").find((x) => x.id === d.id)); break;
       case "salvar-nota": {
-        const texto = $("#ntTexto").value.replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, ""); if (!texto) { $("#fErro").textContent = "Escreva a nota."; return; }
+        const texto = textoDoEditor($("#ntTexto")).replace(/\r\n/g, "\n").replace(/^\s+|\s+$/g, ""); if (!texto) { $("#fErro").textContent = "Escreva a nota."; return; }
         const campos = { texto, tags: Dados.etiquetasDeNota($("#ntTags").value), fixada: $("#ntFixada").checked };
         if (d.id) Dados.atualizar("notas", d.id, campos);
         else Dados.adicionar("notas", Object.assign({ simplenote_key: "", simplenote_versao: 0, simplenote_mod: 0, base_sinc: "" }, campos));
@@ -1584,7 +1603,11 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
     try { Dados.substituir("momentos", JSON.parse(await ev.target.files[0].text())); atual = "vida"; desenhar(); sincronizar("momentos"); }
     catch (e) { alert("Não consegui ler o arquivo: " + e.message); }
   });
-  document.addEventListener("input", (ev) => { if (ev.target.id === "lPais") ev.target.dataset.auto = "0"; if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); if (ev.target.id === "buscaVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.buscar(ev.target.value); } });
+  document.addEventListener("input", (ev) => { if (ev.target.id === "ntTexto") ajustarEditor(ev.target); if (ev.target.id === "lPais") ev.target.dataset.auto = "0"; if (ev.target.id === "buscaGuia") { buscaGuia = ev.target.value; desenhar(); } if (ev.target.id === "buscaNota") { buscaNota = ev.target.value; desenhar(); } if (ev.target.id === "buscaDelivery") { buscaDelivery = ev.target.value; desenhar(); } if (ev.target.id === "buscaPresente") Pessoal.buscar(ev.target.value); if (ev.target.id === "buscaVinho") { Vinhos.iniciar(ctxPessoal()); Vinhos.buscar(ev.target.value); } });
+  document.addEventListener("paste", (ev) => {           // colar na nota entra só como texto (sem a formatação de onde veio)
+    if (!ev.target.closest || !ev.target.closest("#ntTexto")) return;
+    ev.preventDefault(); document.execCommand("insertText", false, (ev.clipboardData || window.clipboardData).getData("text/plain"));
+  });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "novoItem") { adicionarItemMercado(); return; }
   if (ev.key === "Enter" && ev.target.id === "buscaPreco") { Precos.iniciar(ctxPessoal()); Precos.pesquisarAgora(); return; }
   if (ev.key === "Enter" && ev.target.id === "novaCompra") { adicionarCompra(); return; }

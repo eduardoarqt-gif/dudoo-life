@@ -314,3 +314,8 @@ h3.setor{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppe
   background:linear-gradient(150deg,hsla(var(--m),62%,58%,.78),hsla(var(--m),62%,34%,.78));border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .app-ico:active i{transform:scale(.94)}
 .app-ico span{max-width:100%;overflow-wrap:anywhere}
+
+/* editor da nota: 1ª linha = título (maior e em negrito), como no app Notas do iPhone */
+.painel .nota-editor{min-height:260px;max-height:45vh;overflow-y:auto;margin-top:4px;font-size:16px;line-height:1.4;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
+.painel .nota-editor>div:first-child{font-size:24px;font-weight:700;line-height:1.25;margin-bottom:4px}
+.painel .nota-editor{background:rgba(255,255,255,.14);color:#fff}
