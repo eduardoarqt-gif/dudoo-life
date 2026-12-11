@@ -210,7 +210,7 @@
   function abasListas(ativa, acao) {
     const entrada = Dados.listasEntradas(idDaLista(ativa)).map(([k, n]) => [chaveDaLista(k), n]).find(([k]) => k === ativa);
     tituloTopo = entrada ? entrada[1].replace(/^Compras · /, "") : "Lista";          // o nome da lista vai para o topo, no lugar de "Dudoo Life"
-    return `<div class="linha-titulo"><button class="link" data-acao="sub" data-s="listas">‹ Listas</button>${acao || ""}</div>`;
+    return acao ? `<div class="linha-titulo" style="justify-content:flex-end">${acao}</div>` : "";
   }
   const ICONES_LISTA = { tarefas: "☑", supermercado: "🛒", precos: "🏷", guia: "🧭", delivery: "🛵", vinhos: "🍷", notas: "📝", receitas: "🍳", filmes: "🎬", bucket: "✨", metas: "🎯" };
   function resumoDaLista(c) {                         // a frase pequena de cada lista na tela "Listas"
