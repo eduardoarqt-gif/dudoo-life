@@ -986,7 +986,7 @@
     tituloTopo = "";
     tela.innerHTML = TELAS[atual]();
     const marca = document.querySelector(".marca");
-    if (marca) marca.innerHTML = tituloTopo ? esc(tituloTopo) : "Dudoo<i>Life</i>";
+    if (marca) marca.innerHTML = tituloTopo ? esc(tituloTopo) : "";
     if (atual === "vida" && modoVida === "caminho") iniciarCaminho();
     document.body.classList.toggle("interna", !(atual === "dia"));
     document.documentElement.classList.toggle("interna", !(atual === "dia"));
