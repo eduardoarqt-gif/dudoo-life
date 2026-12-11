@@ -566,7 +566,7 @@
     }
   }
   function formNota(n) {
-    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar">✓</button></div>
+    abrirFolha(`<div class="nota-topo"><h2>${n ? "Editar nota" : "Nova nota"}</h2><span class="nota-botoes"><button class="nota-desfazer" data-acao="nota-desfazer" aria-label="Desfazer" title="Desfazer">↶</button><button class="nota-ok" data-acao="salvar-nota" data-id="${n ? n.id : ""}" aria-label="Salvar nota" title="Salvar">✓</button></span></div>
       <label><div id="ntTexto" class="nota-editor" contenteditable="true" role="textbox" aria-label="Nota (a 1ª linha é o título)" aria-multiline="true" autocapitalize="sentences" data-orig="${esc(n ? n.texto || "" : "")}">${linhasDoEditor(n ? n.texto || "" : "")}</div></label>
       <label>Categoria<select id="ntCategoria"><option value="">Geral</option>${Dados.notaCategorias().map((k) => `<option value="${k.id}" ${n && n.categoria === k.id ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
       <label class="op"><input type="checkbox" id="ntFixada" ${n && n.fixada ? "checked" : ""}> Fixar</label>
@@ -1164,6 +1164,7 @@
   }
 
   // ---------- eventos ----------
+  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".nota-desfazer")) ev.preventDefault(); });          // o botão não tira o foco (o teclado continua aberto)
   document.addEventListener("click", async (ev) => {
     if (ev.target === folha && $("#ntTexto")) {         // toque fora da nota: salva o que foi digitado (nota vazia ou sem mudança só fecha)
       const tx = $("#ntTexto"), ct = $("#ntCategoria"), fx = $("#ntFixada"), escrito = textoDoEditor(tx);
@@ -1270,6 +1271,7 @@
         fecharFolha(); desenhar(); sincronizar("delivery"); break;
       }
       case "filtro-nota": filtroNota = d.k; desenhar(); break;
+      case "nota-desfazer": { const tx = $("#ntTexto"); if (tx) { tx.focus(); document.execCommand("undo"); } break; }          // desfaz a última digitação/apagada sem fechar o teclado
       case "ncat-nova": { const nome = $("#ncatNova").value, e = Dados.notaCategoriaErro(nome); if (e) { $("#fErro").textContent = e; break; } Dados.notaCategoriaNova(nome); sincronizar("notas_categorias"); desenhar(); break; }
       case "ncat-mover": Dados.notaCategoriaMover(d.id, Number(d.d)); sincronizar("notas_categorias"); desenhar(); break;
       case "ncat-apagar": {
