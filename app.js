@@ -201,14 +201,32 @@
   }
 
   // "Listas": mesma estrutura do computador (abas Tarefas | Supermercado | Receitas | Filmes e séries | Bucket list)
-  const SUBS_LISTAS = ["tarefas", "mercado", "precos", "compras", "guia", "delivery", "vinhos", "notas", "receitas", "filmes", "bucket", "metas"];
-  let ultimaLista = "tarefas";
+  const SUBS_LISTAS = ["listas", "tarefas", "mercado", "precos", "compras", "guia", "delivery", "vinhos", "notas", "receitas", "filmes", "bucket", "metas"];
   // 17/11/2026: nome, posição e visibilidade vêm da configuração das listas (igual ao computador); o último item do dropdown abre o "Gerenciar listas".
   const idDaLista = (k) => (k === "mercado" ? "supermercado" : k);        // a tela do Supermercado se chama "mercado" aqui
   const chaveDaLista = (k) => (k === "supermercado" ? "mercado" : k);
+  // Cabeçalho de cada lista (12/12/2026): "‹ Listas" volta para a tela com todas as listas; no lugar do dropdown, o nome e a ação principal.
   function abasListas(ativa, acao) {
-    const opcoes = Dados.listasEntradas(idDaLista(ativa)).map(([k, n]) => [chaveDaLista(k), n]);
-    return `<div class="seletor-listas"><select class="campo" id="selLista" aria-label="Lista">${opcoes.map(([k, n]) => `<option value="${esc(k)}" ${k === ativa ? "selected" : ""}>${esc(n)}</option>`).join("")}<option value="__gerenciar">⚙ Gerenciar listas…</option></select>${acao || ""}</div>`;
+    const entrada = Dados.listasEntradas(idDaLista(ativa)).map(([k, n]) => [chaveDaLista(k), n]).find(([k]) => k === ativa);
+    return `<button class="link" data-acao="sub" data-s="listas">‹ Listas</button><div class="linha-titulo"><h1>${esc(entrada ? entrada[1].replace(/^Compras · /, "") : "Lista")}</h1>${acao || ""}</div>`;
+  }
+  const ICONES_LISTA = { tarefas: "☑", supermercado: "🛒", precos: "🏷", guia: "🧭", delivery: "🛵", vinhos: "🍷", notas: "📝", receitas: "🍳", filmes: "🎬", bucket: "✨", metas: "🎯" };
+  function resumoDaLista(c) {                         // a frase pequena de cada lista na tela "Listas"
+    const n = (col) => Dados.itens(col).length;
+    switch (c.id) {
+      case "tarefas": { const r = Dados.resumoTarefas(); return `${r.abertas} em aberto${r.atrasadas ? " · " + r.atrasadas + " atrasada(s)" : ""}`; }
+      case "supermercado": return `${Dados.itens("supermercado").filter((i) => !i.comprado).length} para comprar`;
+      case "guia": return `${n("guia_compras")} anotações`;
+      case "delivery": case "vinhos": case "notas": case "receitas": case "filmes": case "bucket": case "metas": return `${n(c.id)}`;
+      default: return c.tipo === "compras" ? `${Dados.comprasDaLista(c.id, true).length} para comprar` : "";
+    }
+  }
+  function telaListas() {                             // o botão "Listas" do menu de baixo abre esta tela
+    const linhas = Dados.listasConfig().filter((c) => !c.oculta).map((c) => {
+      const chave = c.tipo === "compras" ? "compras:" + c.id : chaveDaLista(c.id);
+      return `<button class="item-menu" data-acao="abrir-lista" data-k="${esc(chave)}"><span>${ICONES_LISTA[c.id] || "☰"}</span>${esc(c.nome)}<small>${esc(resumoDaLista(c))}</small></button>`;
+    }).join("");
+    return `<h1>Listas</h1>${linhas}<button class="link" data-acao="gerenciar-listas">⚙ Gerenciar listas</button>`;
   }
   function folhaListas(erro = "") {
     const todas = Dados.listasConfig();
@@ -294,6 +312,7 @@
     if (sub === "dados") return telaDados();
     if (sub === "uso") return telaUso();
     if (sub === "destinos") return telaDestinos();
+    if (sub === "listas") return telaListas();
     if (sub === "tarefas") return telaTarefas();
     if (sub === "mercado") return telaMercado();
     if (sub === "garagem") return telaGaragem();
@@ -310,7 +329,7 @@
       <button class="item-menu" data-acao="sub" data-s="garagem"><span>◉</span>Garagem &amp; Wishlist<small>${Dados.itens("garagem").length} carros</small></button>
       <button class="item-menu" data-acao="sub" data-s="guarda_roupa"><span>👔</span>Guarda-roupa<small>${Dados.itens("roupas").length} peças</small></button>
       <button class="item-menu" data-acao="sub" data-s="financas"><span>$</span>Finanças<small>Face ID</small></button>
-      <button class="item-menu" data-acao="sub" data-s="tarefas"><span>☰</span>Listas<small>${rt.abertas} tarefa(s) · ${faltam} para comprar${rt.atrasadas ? " · " + rt.atrasadas + " atrasada(s)" : ""}</small></button>
+      <button class="item-menu" data-acao="sub" data-s="listas"><span>☰</span>Listas<small>${rt.abertas} tarefa(s) · ${faltam} para comprar${rt.atrasadas ? " · " + rt.atrasadas + " atrasada(s)" : ""}</small></button>
       <button class="item-menu" data-acao="sub" data-s="mapa"><span>◍</span>Lugares &amp; Viagens<small>${Dados.itens("lugares").length} lugares · ${Dados.itens("destinos").length} destinos</small></button>
       <button class="item-menu" data-acao="sub" data-s="pessoas"><span>☺</span>Pessoas<small>${Dados.itens("pessoas").length} pessoas</small></button>
       <button class="item-menu" data-acao="sub" data-s="saude"><span>♥</span>Saúde &amp; Shape<small>Face ID</small></button>
@@ -609,7 +628,7 @@
 
   function telaCompras() {
     const listasC = Dados.listasCompras();
-    if (!listasC[listaCompra]) { listaCompra = Object.keys(listasC)[0]; if (!listaCompra) { sub = "tarefas"; return telaTarefas(); } }      // a lista aberta foi apagada
+    if (!listasC[listaCompra]) { listaCompra = Object.keys(listasC)[0]; if (!listaCompra) { sub = "listas"; return telaListas(); } }      // a lista aberta foi apagada
     const nome = listasC[listaCompra], itens = Dados.comprasDaLista(listaCompra, true), faltam = itens.length;   // marcou = comprou = sai da lista
     const linhas = itens.map((i) => `<div class="linha-lugar compra" data-id="${i.id}"><span class="alca" aria-label="Arrastar">⠿</span>
       <input type="checkbox" data-acao="alternar-compra" data-id="${i.id}" aria-label="Comprei: tirar da lista">
@@ -959,7 +978,6 @@
         if (est.erro || (est.total && est.carregados >= est.total)) aviso.remove(); else aviso.textContent = `Carregando os carros… ${est.carregados}/${est.total}`;
       });
     } else if (pal && window.Garagem3D) { const carro = Dados.itens("garagem").find((x) => x.id === carroSel); palco = Garagem3D.montar(pal, carro); }
-    if (atual === "mais" && SUBS_LISTAS.includes(sub)) ultimaLista = sub;
     const abaAtiva = atual === "mais" && SUBS_LISTAS.includes(sub) ? "listas" : atual;       // o botão Listas acende dentro de qualquer lista
     document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("on", b.dataset.tela === abaAtiva));
     if (foco && $("#" + foco) && val != null) { $("#" + foco).value = val; $("#" + foco).focus(); }
@@ -1115,7 +1133,7 @@
   // ---------- eventos ----------
   document.addEventListener("click", async (ev) => {
     const aba = ev.target.closest(".abas button");
-    if (aba && aba.dataset.tela === "listas") { atual = "mais"; sub = ultimaLista; desenhar(); return; }          // abre a última lista usada (Tarefas na 1ª vez)
+    if (aba && aba.dataset.tela === "listas") { atual = "mais"; sub = "listas"; desenhar(); return; }          // abre a tela com todas as listas
     if (aba) { atual = aba.dataset.tela; sub = "menu"; desenhar(); return; }
     const marco = ev.target.closest(".marco");
     if (marco && atual === "vida" && !ev.target.closest("[data-acao]")) {
@@ -1307,6 +1325,8 @@
       }
       case "aba": atual = d.t; sub = "menu"; desenhar(); break;
       case "sub-mais": atual = "mais"; sub = d.s; desenhar(); break;
+      case "abrir-lista": if (d.k.startsWith("compras:")) { listaCompra = d.k.slice(8); sub = "compras"; } else sub = d.k; desenhar(); break;
+      case "gerenciar-listas": folhaListas(); break;
       case "filtro-carro": filtroCarro = d.k; carroSel = null; desenhar(); break;
       case "carro-ant": case "carro-prox": {
         if (carrosNoCirculo.length && palco && palco.ir) {                 // círculo: leva o carro vizinho à frente (dá a volta)
@@ -1549,13 +1569,6 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
     if (ev.target.id === "lCat") { const b = $("#lCulBloco"); if (b) b.hidden = !["restaurante", "delivery"].includes(ev.target.value); return; }
     if (ev.target.id === "selCidadeLugar") { filtroCidade = ev.target.value; desenhar(); return; }
     if (ev.target.id === "fVinTipo") { const alvo = $("#fVinItem"); if (alvo) alvo.innerHTML = opcoesVinculoHtml(ev.target.value, "", ""); return; }
-    if (ev.target.id === "selLista") {                               // dropdown de listas: "compras:casa" ou o nome da tela
-      const v = ev.target.value;
-      ev.target.blur();                                                // senão o desenhar() devolve o foco (e o valor antigo) ao dropdown e o menu reabre sozinho
-      if (v === "__gerenciar") { desenhar(); folhaListas(); return; }
-      if (v.startsWith("compras:")) { listaCompra = v.slice(8); sub = "compras"; } else sub = v;
-      desenhar(); return;
-    }
     if (ev.target.id === "aprender") { Dados.definirAprendizado(camadaMem, ev.target.checked); return; }
     if (ev.target.id !== "arquivo" || !ev.target.files[0]) return;
     try { Dados.substituir("momentos", JSON.parse(await ev.target.files[0].text())); atual = "vida"; desenhar(); sincronizar("momentos"); }
