@@ -327,18 +327,14 @@
     if (sub === "guia") return telaGuia();
     if (sub === "notas") return telaNotas();
     if (sub === "delivery") return telaDelivery();
-    const rt = Dados.resumoTarefas(), faltam = Dados.itens("supermercado").filter((i) => !i.comprado).length;
-    return `<h1>Mais</h1>
-      <button class="item-menu" data-acao="aba" data-t="assistente"><span>✦</span>Assistente<small>Pergunte ao Dudoo</small></button>
-      <button class="item-menu" data-acao="sub" data-s="garagem"><span>◉</span>Garagem &amp; Wishlist<small>${Dados.itens("garagem").length} carros</small></button>
-      <button class="item-menu" data-acao="sub" data-s="guarda_roupa"><span>👔</span>Guarda-roupa<small>${Dados.itens("roupas").length} peças</small></button>
-      <button class="item-menu" data-acao="sub" data-s="financas"><span>$</span>Finanças<small>Face ID</small></button>
-      <button class="item-menu" data-acao="sub" data-s="listas"><span>☰</span>Listas<small>${rt.abertas} tarefa(s) · ${faltam} para comprar${rt.atrasadas ? " · " + rt.atrasadas + " atrasada(s)" : ""}</small></button>
-      <button class="item-menu" data-acao="sub" data-s="mapa"><span>◍</span>Lugares &amp; Viagens<small>${Dados.itens("lugares").length} lugares · ${Dados.itens("destinos").length} destinos</small></button>
-      <button class="item-menu" data-acao="sub" data-s="pessoas"><span>☺</span>Pessoas<small>${Dados.itens("pessoas").length} pessoas</small></button>
-      <button class="item-menu" data-acao="sub" data-s="saude"><span>♥</span>Saúde &amp; Shape<small>Face ID</small></button>
-      <button class="item-menu" data-acao="sub" data-s="memoria"><span>⚙</span>Configurações<small>${Nuvem.disponivel() ? "sincronizado" : "só neste aparelho"}</small></button>
-      <p class="peq" style="text-align:center;margin-top:18px;opacity:.6">Versão ${esc((window.DUDOO_CONFIG || {}).versao || "?")}</p>`;
+    // "Mais" como a tela de início do iPhone: ícones quadrados com o nome embaixo (11/12/2026)
+    const APPS = [["aba", "assistente", "✦", "Assistente", 265], ["sub", "garagem", "◉", "Garagem", 8], ["sub", "guarda_roupa", "👔", "Guarda-roupa", 215],
+      ["sub", "financas", "$", "Finanças", 145], ["sub", "listas", "☰", "Listas", 205], ["sub", "mapa", "◍", "Lugares", 175],
+      ["sub", "pessoas", "☺", "Pessoas", 40], ["sub", "saude", "♥", "Saúde", 350], ["sub", "memoria", "⚙", "Configurações", 220]];
+    const icones = APPS.map(([acao, alvo, icone, nome, matiz]) => `<button class="app-ico" data-acao="${acao}" data-${acao === "aba" ? "t" : "s"}="${alvo}">
+      <i style="--m:${matiz}">${icone}</i><span>${nome}</span></button>`).join("");
+    return `<h1>Mais</h1><div class="grade-apps">${icones}</div>
+      <p class="peq" style="text-align:center;margin-top:28px;opacity:.6">Versão ${esc((window.DUDOO_CONFIG || {}).versao || "?")}</p>`;
   }
   const voltar = '<button class="link" data-acao="sub" data-s="menu">‹ Mais</button>';
 
