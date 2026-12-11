@@ -530,10 +530,8 @@
       return `<div class="nota-linha" data-acao="editar-nota" data-id="${n.id}" role="button" tabindex="0"><b>${esc(Dados.tituloDaNota(n.texto))}</b>
         <small><span class="nota-data">${esc(Dados.notaRotuloData(n))}</span>${previa ? " " + esc(previa) : ""}</small><small class="nota-pasta">🗀 ${esc(Dados.notaPasta(n))}</small></div>`;
     }).join("")}</div>`).join("");
-    return `${abasListas("notas", '<button class="btn p" data-acao="nova-nota">+ Nota</button>')}
-      <p class="peq">${Dados.itens("notas").length} nota(s) · a 1ª linha é o título</p>
+    return `${abasListas("notas", `<div class="seletor-listas" style="width:100%"><input id="buscaNota" class="campo" placeholder="Buscar…" value="${esc(buscaNota)}" style="flex:1;margin:0;min-width:0"><button class="btn p" data-acao="nova-nota">+ Nota</button></div>`)}
       <div class="chips">${chipsDe([["tudo", "Todas"], ["fixadas", "Fixadas"]], filtroNota, "filtro-nota")}</div>
-      <input id="buscaNota" class="campo" placeholder="Buscar…" value="${esc(buscaNota)}" style="margin:6px 0">
       ${linhas || '<p class="vazio">Nenhuma nota ainda. Anote uma ideia, uma medida, um lembrete.</p>'}`;
   }
   function formNota(n) {
