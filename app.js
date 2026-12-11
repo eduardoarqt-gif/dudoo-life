@@ -1132,6 +1132,13 @@
 
   // ---------- eventos ----------
   document.addEventListener("click", async (ev) => {
+    if (ev.target === folha && $("#ntTexto")) {         // toque fora da nota: salva o que foi digitado (nota vazia ou sem mudança só fecha)
+      const tx = $("#ntTexto"), tg = $("#ntTags"), fx = $("#ntFixada");
+      const mudou = tx.value !== tx.defaultValue || tg.value !== tg.defaultValue || fx.checked !== fx.defaultChecked;
+      const salvar = folha.querySelector('[data-acao="salvar-nota"]');
+      if (mudou && tx.value.trim() && salvar) salvar.click(); else fecharFolha();
+      return;
+    }
     const aba = ev.target.closest(".abas button");
     if (aba && aba.dataset.tela === "listas") { atual = "mais"; sub = "listas"; desenhar(); return; }          // abre a tela com todas as listas
     if (aba) { atual = aba.dataset.tela; sub = "menu"; desenhar(); return; }
