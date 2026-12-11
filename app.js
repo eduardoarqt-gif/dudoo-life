@@ -428,7 +428,7 @@
     return `${abasListas("mercado")}
       <div class="linha-titulo"><button class="btn p" data-acao="registrar-compra-mercado">Registrar compra</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button class="btn" data-acao="ir-precos">Preços</button><button class="btn" data-acao="ir-guia">Guia de compras</button><button class="btn" data-acao="gastos-mercado">Gastos</button></div>
-      <p class="peq">${faltam} para comprar${gasto ? " · gasto do mês: " + reais(gasto) : ""} · marque o item para tirar da lista · toque no nome para mudar o setor · segure e arraste para mudar a ordem</p>
+      <p class="peq">${faltam} para comprar${gasto ? " · gasto do mês: " + reais(gasto) : ""}</p>
       <div class="entrada"><input id="novoItem" placeholder="${destinoNovo === "escritorio" ? "Adicionar item do escritório…" : "Adicionar item…"}" autocapitalize="sentences">
         <button class="btn padrao" data-acao="lista-padrao" aria-label="Lista padrão" title="Lista padrão">★</button>
         <button class="btn ${destinoNovo === "escritorio" ? "p" : "padrao"}" data-acao="destino-novo" aria-pressed="${destinoNovo === "escritorio"}" aria-label="Item do escritório" title="${destinoNovo === "escritorio" ? "Os novos itens vão para a lista do escritório (toque para voltar a casa)" : "Toque para adicionar itens do escritório"}">🏢</button>
@@ -634,7 +634,7 @@
       <input type="checkbox" data-acao="alternar-compra" data-id="${i.id}" aria-label="Comprei: tirar da lista">
       <div data-acao="editar-compra" data-id="${i.id}" style="flex:1"><b>${esc(i.nome)}</b>${i.nota ? `<small>${esc(i.nota)}</small>` : ""}</div></div>`).join("");
     return `${abasListas("compras:" + listaCompra)}
-      <p class="peq">${faltam} para comprar · marque o item para tirar da lista · segure e arraste para mudar a ordem</p>
+      <p class="peq">${faltam} para comprar</p>
       <div class="entrada"><input id="novaCompra" placeholder="Adicionar à lista ${esc(nome)}…" autocapitalize="sentences"><button class="btn p" data-acao="add-compra" aria-label="Adicionar">+</button></div>
       <div id="listaCompras">${linhas || '<p class="vazio">Nada por aqui. Escreva um item acima.</p>'}</div>`;
   }
