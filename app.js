@@ -13,7 +13,9 @@
     baixar: (n) => Nuvem.baixar(n),
     enviar: (n, d, e) => Nuvem.enviar(n, d, e),
   };
-  const Sync = SyncDudoo.criar(driver, (t, ok) => { estado.textContent = t; estado.style.color = ok === true ? "var(--ok)" : ok === false ? "var(--erro)" : ""; });
+  // estado da sincronização no alto da tela; "Sincronizando…" mostra a rodinha girando (igual ao rodapé do menu no computador)
+  const mostrarEstado = (t, ok) => { estado.textContent = t; estado.style.color = ok === true ? "var(--ok)" : ok === false ? "var(--erro)" : ""; estado.classList.toggle("girando", /^Sincronizando/.test(t)); };
+  const Sync = SyncDudoo.criar(driver, mostrarEstado);
 
   // ---------- utilidades ----------
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1706,7 +1708,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
       case "salvar-github": {
         const colados = Tokens.aplicar($("#tokenGit").value);
         if (colados) alert(colados.github && colados.ia ? "Os dois tokens foram colados." : "Token colado."); else Nuvem.definirToken($("#tokenGit").value);
-        estado.textContent = "Sincronizando…"; await sincronizar(); desenhar(); break;
+        mostrarEstado("Sincronizando…"); await sincronizar(); desenhar(); break;
       }
       case "copiar-tokens": {
         const pacote = Tokens.pacote(); if (!pacote) { alert("Este aparelho não tem nenhum token salvo."); break; }
@@ -1719,7 +1721,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
         const colados = Tokens.aplicar($("#tokenIA").value);
         if (!colados) { localStorage.setItem("dudoolife.tokenIA", $("#tokenIA").value.trim()); alert("Token salvo neste aparelho."); break; }
         alert(colados.github && colados.ia ? "Os dois tokens foram colados." : "Token colado.");
-        desenhar(); if (colados.github) { estado.textContent = "Sincronizando…"; await sincronizar(); desenhar(); }
+        desenhar(); if (colados.github) { mostrarEstado("Sincronizando…"); await sincronizar(); desenhar(); }
         break;
       }
       case "ir-token": atual = "mais"; sub = "dados"; desenhar(); break;
@@ -1829,7 +1831,7 @@ Os ${n} item(ns) dela também serão apagados.` : ""))) { Dados.listaApagarCompr
   // ---------- partida ----------
   addEventListener("load", () => setTimeout(guardarMedidas, 1500));
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  estado.textContent = Nuvem.disponivel() ? "Sincronizando…" : "Só neste aparelho";
+  mostrarEstado(Nuvem.disponivel() ? "Sincronizando…" : "Só neste aparelho");
   desenhar();
   const verificarAniversario = () => { try { Aniversario.verificar(Dados.itens("perfil").find((p) => p.id === "eu")); } catch (e) {} };
   verificarAniversario();

@@ -220,6 +220,8 @@ html,body,*{touch-action:manipulation}
 .kv-ficha{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line);}
 .kv-ficha small{color:var(--ter);font-size:12.5px;}
 
+#estadoSync.girando::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.3);border-top-color:var(--acc2,#e8c06a);border-radius:50%;animation:giro-sync .8s linear infinite;}
+@keyframes giro-sync{to{transform:rotate(360deg);}}@media (prefers-reduced-motion:reduce){#estadoSync.girando::before{animation-duration:2.4s;}}
 .dica-campo{display:block;color:var(--ter);font-size:12px;margin-top:4px;}
 .rotulo-vinho{display:flex;align-items:center;justify-content:center;width:46px;height:60px;flex:none;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--card2);color:var(--ter);font-size:20px;}
 .rotulo-vinho img{width:100%;height:100%;object-fit:cover;}.notas-vinho{display:block;color:#e8c06a;letter-spacing:1px;}
