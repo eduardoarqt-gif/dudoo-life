@@ -704,6 +704,29 @@
     igual(Dados.avaliarGuia(b.id, "talvez").avaliacao, "");
   });
 
+  await teste("rateio: os casos compartilhados com o computador e o Trips dão o mesmo resultado (contas e texto do WhatsApp)", async () => {
+    const casos = await (await fetch("rateio_casos.json", { cache: "no-store" })).json();
+    igual(casos.length >= 10, true);
+    casos.forEach((c) => { const r = Rateio.calcular(c.evento); igual(r, c.esperado); igual(Rateio.resumo(c.evento, r), c.texto); });
+  });
+
+  await teste("rateio: casal pesa 2, centavos não se perdem e editar pagamento recalcula", () => {
+    const ev = { nome: "x", total: 100, participantes: [{ id: "a", nome: "A" }, { id: "b", nome: "B" }, { id: "c", nome: "C" }], pagamentos: [] };
+    igual(Rateio.repartir(10000, [1, 1, 1]), [3334, 3333, 3333]);
+    igual(Rateio.calcular(Object.assign({}, ev, { participantes: [{ id: "a", nome: "A" }, { id: "c", nome: "C", pessoas: 2 }], total: 400 })).linhas.map((l) => l.cota_c), [13333, 26667]);
+    igual(Rateio.calcular(ev).falta_c, 10000);
+    ev.pagamentos.push({ id: "1", participante_id: "a", valor: 100, tipo: "direto" }); igual(Rateio.calcular(ev).falta_c, 0);
+    ev.pagamentos[0].valor = 40; igual(Rateio.calcular(ev).falta_c, 6000);
+    igual([Rateio.brl(123456), Rateio.brl(5), Rateio.dataBr("2026-12-20")], ["R$ 1.234,56", "R$ 0,05", "20/12/2026"]);
+  });
+
+  await teste("rateio: o evento é gravado e volta igual na coleção rateios", () => {
+    const e = Dados.adicionar("rateios", { nome: "Lancha", data: "2026-12-20", total: 1500, nao_foi: "abater", viagem_id: "", dono: "", participantes: [{ id: "a", nome: "Ana", pessoas: 1, foi: true }], pagamentos: [{ id: "g1", participante_id: "a", valor: 10, data: "2026-12-01", tipo: "direto" }] });
+    const lido = Dados.itens("rateios").find((r) => r.id === e.id);
+    igual([lido.nome, lido.participantes[0].nome, lido.pagamentos[0].valor], ["Lancha", "Ana", 10]);
+    Dados.remover("rateios", e.id); igual(Dados.itens("rateios").some((r) => r.id === e.id), false);
+  });
+
   await teste("notas: ordem (fixadas primeiro), busca, título e etiquetas", () => {
     afirmar(Dados.COLECOES.includes("notas"));
     const a = Dados.adicionar("notas", { texto: "\n Banana\nfruta", tags: ["casa"], fixada: false });

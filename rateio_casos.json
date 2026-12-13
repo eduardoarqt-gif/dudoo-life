@@ -1,0 +1,1523 @@
+[
+ {
+  "nome": "churrasco simples (4 pessoas, 1 credor, 2 devedores)",
+  "evento": {
+   "nome": "Churrasco",
+   "data": "2026-12-20",
+   "total": 1000,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 400,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "b",
+     "valor": 100,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 100000,
+   "devolver": false,
+   "custo_c": 100000,
+   "n_foram": 4,
+   "por_pessoa_c": 25000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 40000,
+     "cota_c": 25000,
+     "saldo_c": -15000,
+     "situacao": "estorno"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 10000,
+     "cota_c": 25000,
+     "saldo_c": 15000,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 25000,
+     "saldo_c": 25000,
+     "situacao": "deve"
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 25000,
+     "saldo_c": 25000,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 50000,
+   "direto_c": 40000,
+   "antecipado_c": 10000,
+   "falta_c": 50000,
+   "excesso_c": 0,
+   "devedores_c": 65000,
+   "estornos_c": 15000,
+   "transferencias": [
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 25000
+    },
+    {
+     "de": "d",
+     "de_nome": "Davi",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 25000
+    },
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "a",
+     "para_nome": "Ana",
+     "valor_c": 15000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Churrasco* — 20/12/2026\nTotal: R$ 1.000,00\nForam 4 pessoas · R$ 250,00 por pessoa\nArrecadado: R$ 500,00 · Fornecedor já tem: R$ 400,00 · Falta: R$ 500,00\n\n*Saldos*\n• Ana: recebe R$ 150,00\n• Bia: deve R$ 150,00\n• Caio: deve R$ 250,00\n• Davi: deve R$ 250,00\n\n*Quem paga a quem*\n• Caio paga R$ 250,00 ao fornecedor\n• Davi paga R$ 250,00 ao fornecedor\n• Bia paga R$ 150,00 a Ana"
+ },
+ {
+  "nome": "casal pesa 2 e paga como grupo",
+  "evento": {
+   "nome": "Lancha",
+   "data": "2026-12-20",
+   "total": 1500,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "cas",
+     "nome": "Bia e Caio",
+     "pessoas": 2,
+     "foi": true
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "cas",
+     "valor": 600,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    },
+    {
+     "id": "2",
+     "participante_id": "a",
+     "valor": 100,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 150000,
+   "devolver": false,
+   "custo_c": 150000,
+   "n_foram": 4,
+   "por_pessoa_c": 37500,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 10000,
+     "cota_c": 37500,
+     "saldo_c": 27500,
+     "situacao": "deve"
+    },
+    {
+     "id": "cas",
+     "nome": "Bia e Caio",
+     "pessoas": 2,
+     "foi": true,
+     "pago_c": 60000,
+     "cota_c": 75000,
+     "saldo_c": 15000,
+     "situacao": "deve"
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 37500,
+     "saldo_c": 37500,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 70000,
+   "direto_c": 10000,
+   "antecipado_c": 60000,
+   "falta_c": 80000,
+   "excesso_c": 0,
+   "devedores_c": 80000,
+   "estornos_c": 0,
+   "transferencias": [
+    {
+     "de": "d",
+     "de_nome": "Davi",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 37500
+    },
+    {
+     "de": "a",
+     "de_nome": "Ana",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 27500
+    },
+    {
+     "de": "cas",
+     "de_nome": "Bia e Caio",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 15000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Lancha* — 20/12/2026\nTotal: R$ 1.500,00\nForam 4 pessoas · R$ 375,00 por pessoa\nArrecadado: R$ 700,00 · Fornecedor já tem: R$ 100,00 · Falta: R$ 800,00\n\n*Saldos*\n• Ana: deve R$ 275,00\n• Bia e Caio (2 pessoas): deve R$ 150,00\n• Davi: deve R$ 375,00\n\n*Quem paga a quem*\n• Davi paga R$ 375,00 ao fornecedor\n• Ana paga R$ 275,00 ao fornecedor\n• Bia e Caio pagam R$ 150,00 ao fornecedor"
+ },
+ {
+  "nome": "quem não foi: dinheiro abatido (padrão)",
+  "evento": {
+   "nome": "Aniversário",
+   "data": "2026-12-20",
+   "total": 1200,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": false
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "d",
+     "valor": 300,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    },
+    {
+     "id": "2",
+     "participante_id": "a",
+     "valor": 200,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 120000,
+   "devolver": false,
+   "custo_c": 90000,
+   "n_foram": 3,
+   "por_pessoa_c": 30000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 20000,
+     "cota_c": 30000,
+     "saldo_c": 10000,
+     "situacao": "deve"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 30000,
+     "saldo_c": 30000,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 30000,
+     "saldo_c": 30000,
+     "situacao": "deve"
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": false,
+     "pago_c": 30000,
+     "cota_c": 0,
+     "saldo_c": 0,
+     "situacao": "nao_foi"
+    }
+   ],
+   "arrecadado_c": 50000,
+   "direto_c": 20000,
+   "antecipado_c": 30000,
+   "falta_c": 70000,
+   "excesso_c": 0,
+   "devedores_c": 70000,
+   "estornos_c": 0,
+   "transferencias": [
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 30000
+    },
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 30000
+    },
+    {
+     "de": "a",
+     "de_nome": "Ana",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 10000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Aniversário* — 20/12/2026\nTotal: R$ 1.200,00\nForam 3 pessoas · R$ 300,00 por pessoa\nQuem não foi: o dinheiro foi abatido do total.\nArrecadado: R$ 500,00 · Fornecedor já tem: R$ 200,00 · Falta: R$ 700,00\n\n*Saldos*\n• Ana: deve R$ 100,00\n• Bia: deve R$ 300,00\n• Caio: deve R$ 300,00\n• Davi: não foi\n\n*Quem paga a quem*\n• Bia paga R$ 300,00 ao fornecedor\n• Caio paga R$ 300,00 ao fornecedor\n• Ana paga R$ 100,00 ao fornecedor"
+ },
+ {
+  "nome": "quem não foi: dinheiro devolvido",
+  "evento": {
+   "nome": "Aniversário",
+   "data": "2026-12-20",
+   "total": 1200,
+   "nao_foi": "devolver",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": false
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "d",
+     "valor": 300,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    },
+    {
+     "id": "2",
+     "participante_id": "a",
+     "valor": 200,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 120000,
+   "devolver": true,
+   "custo_c": 120000,
+   "n_foram": 3,
+   "por_pessoa_c": 40000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 20000,
+     "cota_c": 40000,
+     "saldo_c": 20000,
+     "situacao": "deve"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 40000,
+     "saldo_c": 40000,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 40000,
+     "saldo_c": 40000,
+     "situacao": "deve"
+    },
+    {
+     "id": "d",
+     "nome": "Davi",
+     "pessoas": 1,
+     "foi": false,
+     "pago_c": 30000,
+     "cota_c": 0,
+     "saldo_c": -30000,
+     "situacao": "estorno"
+    }
+   ],
+   "arrecadado_c": 50000,
+   "direto_c": 20000,
+   "antecipado_c": 30000,
+   "falta_c": 70000,
+   "excesso_c": 0,
+   "devedores_c": 100000,
+   "estornos_c": 30000,
+   "transferencias": [
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 40000
+    },
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 30000
+    },
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "d",
+     "para_nome": "Davi",
+     "valor_c": 10000
+    },
+    {
+     "de": "a",
+     "de_nome": "Ana",
+     "para": "d",
+     "para_nome": "Davi",
+     "valor_c": 20000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Aniversário* — 20/12/2026\nTotal: R$ 1.200,00\nForam 3 pessoas · R$ 400,00 por pessoa\nQuem não foi: o dinheiro é devolvido.\nArrecadado: R$ 500,00 · Fornecedor já tem: R$ 200,00 · Falta: R$ 700,00\n\n*Saldos*\n• Ana: deve R$ 200,00\n• Bia: deve R$ 400,00\n• Caio: deve R$ 400,00\n• Davi: recebe R$ 300,00\n\n*Quem paga a quem*\n• Bia paga R$ 400,00 ao fornecedor\n• Caio paga R$ 300,00 ao fornecedor\n• Caio paga R$ 100,00 a Davi\n• Ana paga R$ 200,00 a Davi"
+ },
+ {
+  "nome": "centavos que não dividem (100 ÷ 3)",
+  "evento": {
+   "nome": "Pizza",
+   "data": "2026-12-20",
+   "total": 100,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 100,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 10000,
+   "devolver": false,
+   "custo_c": 10000,
+   "n_foram": 3,
+   "por_pessoa_c": 3333,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 10000,
+     "cota_c": 3334,
+     "saldo_c": -6666,
+     "situacao": "estorno"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 3333,
+     "saldo_c": 3333,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 3333,
+     "saldo_c": 3333,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 10000,
+   "direto_c": 10000,
+   "antecipado_c": 0,
+   "falta_c": 0,
+   "excesso_c": 0,
+   "devedores_c": 6666,
+   "estornos_c": 6666,
+   "transferencias": [
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "a",
+     "para_nome": "Ana",
+     "valor_c": 3333
+    },
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "a",
+     "para_nome": "Ana",
+     "valor_c": 3333
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Pizza* — 20/12/2026\nTotal: R$ 100,00\nForam 3 pessoas · R$ 33,33 por pessoa\nArrecadado: R$ 100,00 · Fornecedor já tem: R$ 100,00 · Falta: R$ 0,00\n\n*Saldos*\n• Ana: recebe R$ 66,66\n• Bia: deve R$ 33,33\n• Caio: deve R$ 33,33\n\n*Quem paga a quem*\n• Bia paga R$ 33,33 a Ana\n• Caio paga R$ 33,33 a Ana"
+ },
+ {
+  "nome": "pago a mais que o total",
+  "evento": {
+   "nome": "Ingressos",
+   "data": "2026-12-20",
+   "total": 300,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 250,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "b",
+     "valor": 200,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 30000,
+   "devolver": false,
+   "custo_c": 30000,
+   "n_foram": 2,
+   "por_pessoa_c": 15000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 25000,
+     "cota_c": 15000,
+     "saldo_c": -10000,
+     "situacao": "estorno"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 20000,
+     "cota_c": 15000,
+     "saldo_c": -5000,
+     "situacao": "estorno"
+    }
+   ],
+   "arrecadado_c": 45000,
+   "direto_c": 25000,
+   "antecipado_c": 20000,
+   "falta_c": 0,
+   "excesso_c": 15000,
+   "devedores_c": 0,
+   "estornos_c": 15000,
+   "transferencias": [],
+   "pendentes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "valor_c": 10000
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "valor_c": 5000
+    }
+   ],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": false,
+     "detalhe": "foi pago R$ 150,00 a mais que o total"
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": false
+  },
+  "texto": "*Ingressos* — 20/12/2026\nTotal: R$ 300,00\nForam 2 pessoas · R$ 150,00 por pessoa\nArrecadado: R$ 450,00 · Fornecedor já tem: R$ 250,00 · Falta: R$ 0,00\n\n*Saldos*\n• Ana: recebe R$ 100,00\n• Bia: recebe R$ 50,00\n\n*Quem paga a quem*\n• Ana ainda recebe R$ 100,00 (pago a mais que o total)\n• Bia ainda recebe R$ 50,00 (pago a mais que o total)"
+ },
+ {
+  "nome": "todos quites",
+  "evento": {
+   "nome": "Jantar",
+   "data": "2026-12-20",
+   "total": 400,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 200,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "b",
+     "valor": 200,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 40000,
+   "devolver": false,
+   "custo_c": 40000,
+   "n_foram": 2,
+   "por_pessoa_c": 20000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 20000,
+     "cota_c": 20000,
+     "saldo_c": 0,
+     "situacao": "quite"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 20000,
+     "cota_c": 20000,
+     "saldo_c": 0,
+     "situacao": "quite"
+    }
+   ],
+   "arrecadado_c": 40000,
+   "direto_c": 40000,
+   "antecipado_c": 0,
+   "falta_c": 0,
+   "excesso_c": 0,
+   "devedores_c": 0,
+   "estornos_c": 0,
+   "transferencias": [],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Jantar* — 20/12/2026\nTotal: R$ 400,00\nForam 2 pessoas · R$ 200,00 por pessoa\nArrecadado: R$ 400,00 · Fornecedor já tem: R$ 400,00 · Falta: R$ 0,00\n\n*Saldos*\n• Ana: quite\n• Bia: quite\n\nTudo certo: ninguém deve nada."
+ },
+ {
+  "nome": "acerto exato entre devedor e credor",
+  "evento": {
+   "nome": "Casa de praia",
+   "data": "2026-12-20",
+   "total": 900,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 500,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "b",
+     "valor": 100,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 90000,
+   "devolver": false,
+   "custo_c": 90000,
+   "n_foram": 3,
+   "por_pessoa_c": 30000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 50000,
+     "cota_c": 30000,
+     "saldo_c": -20000,
+     "situacao": "estorno"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 10000,
+     "cota_c": 30000,
+     "saldo_c": 20000,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Caio",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 30000,
+     "saldo_c": 30000,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 60000,
+   "direto_c": 60000,
+   "antecipado_c": 0,
+   "falta_c": 30000,
+   "excesso_c": 0,
+   "devedores_c": 50000,
+   "estornos_c": 20000,
+   "transferencias": [
+    {
+     "de": "c",
+     "de_nome": "Caio",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 30000
+    },
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "a",
+     "para_nome": "Ana",
+     "valor_c": 20000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Casa de praia* — 20/12/2026\nTotal: R$ 900,00\nForam 3 pessoas · R$ 300,00 por pessoa\nArrecadado: R$ 600,00 · Fornecedor já tem: R$ 600,00 · Falta: R$ 300,00\n\n*Saldos*\n• Ana: recebe R$ 200,00\n• Bia: deve R$ 200,00\n• Caio: deve R$ 300,00\n\n*Quem paga a quem*\n• Caio paga R$ 300,00 ao fornecedor\n• Bia paga R$ 200,00 a Ana"
+ },
+ {
+  "nome": "quem não foi pagou mais que o total (abater)",
+  "evento": {
+   "nome": "Show",
+   "data": "2026-12-20",
+   "total": 100,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": false
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "b",
+     "valor": 150,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 10000,
+   "devolver": false,
+   "custo_c": 0,
+   "n_foram": 1,
+   "por_pessoa_c": 0,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 0,
+     "saldo_c": 0,
+     "situacao": "quite"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": false,
+     "pago_c": 15000,
+     "cota_c": 0,
+     "saldo_c": 0,
+     "situacao": "nao_foi"
+    }
+   ],
+   "arrecadado_c": 15000,
+   "direto_c": 15000,
+   "antecipado_c": 0,
+   "falta_c": 0,
+   "excesso_c": 5000,
+   "devedores_c": 0,
+   "estornos_c": 0,
+   "transferencias": [],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": false,
+     "detalhe": "foi pago R$ 50,00 a mais que o total"
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem não foi pagou mais que o total",
+     "ok": false,
+     "detalhe": "escolha “devolver” para esse evento"
+    }
+   ],
+   "ok": false
+  },
+  "texto": "*Show* — 20/12/2026\nTotal: R$ 100,00\nForam 1 pessoa · R$ 0,00 por pessoa\nQuem não foi: o dinheiro foi abatido do total.\nArrecadado: R$ 150,00 · Fornecedor já tem: R$ 150,00 · Falta: R$ 0,00\n\n*Saldos*\n• Ana: quite\n• Bia: não foi\n\nTudo certo: ninguém deve nada."
+ },
+ {
+  "nome": "sem ninguém que foi (erro)",
+  "evento": {
+   "nome": "Vazio",
+   "data": "2026-12-20",
+   "total": 100,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": false
+    }
+   ],
+   "pagamentos": []
+  },
+  "esperado": {
+   "erros": [
+    "Marque quem foi ao evento."
+   ],
+   "total_c": 10000,
+   "devolver": false,
+   "custo_c": 10000,
+   "n_foram": 0,
+   "por_pessoa_c": 0,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": false,
+     "pago_c": 0,
+     "cota_c": 0,
+     "saldo_c": 0,
+     "situacao": "nao_foi"
+    }
+   ],
+   "arrecadado_c": 0,
+   "direto_c": 0,
+   "antecipado_c": 0,
+   "falta_c": 10000,
+   "excesso_c": 0,
+   "devedores_c": 0,
+   "estornos_c": 0,
+   "transferencias": [],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": false,
+     "detalhe": ""
+    }
+   ],
+   "ok": false
+  },
+  "texto": "*Vazio* — 20/12/2026\nTotal: R$ 100,00\nForam 0 pessoas · R$ 0,00 por pessoa\nQuem não foi: o dinheiro foi abatido do total.\nArrecadado: R$ 0,00 · Fornecedor já tem: R$ 0,00 · Falta: R$ 100,00\n\n*Saldos*\n• Ana: não foi"
+ },
+ {
+  "nome": "pagamento de quem não está na lista (erro)",
+  "evento": {
+   "nome": "Erro",
+   "data": "2026-12-20",
+   "total": 100,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "zzz",
+     "valor": 50,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "a",
+     "valor": 50,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [
+    "O pagamento 1 é de alguém que não está na lista de participantes."
+   ],
+   "total_c": 10000,
+   "devolver": false,
+   "custo_c": 10000,
+   "n_foram": 2,
+   "por_pessoa_c": 5000,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Ana",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 5000,
+     "cota_c": 5000,
+     "saldo_c": 0,
+     "situacao": "quite"
+    },
+    {
+     "id": "b",
+     "nome": "Bia",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 0,
+     "cota_c": 5000,
+     "saldo_c": 5000,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 5000,
+   "direto_c": 5000,
+   "antecipado_c": 0,
+   "falta_c": 5000,
+   "excesso_c": 0,
+   "devedores_c": 5000,
+   "estornos_c": 0,
+   "transferencias": [
+    {
+     "de": "b",
+     "de_nome": "Bia",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 5000
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": false
+  },
+  "texto": "*Erro* — 20/12/2026\nTotal: R$ 100,00\nForam 2 pessoas · R$ 50,00 por pessoa\nArrecadado: R$ 50,00 · Fornecedor já tem: R$ 50,00 · Falta: R$ 50,00\n\n*Saldos*\n• Ana: quite\n• Bia: deve R$ 50,00\n\n*Quem paga a quem*\n• Bia paga R$ 50,00 ao fornecedor"
+ },
+ {
+  "nome": "grupo de 3 e valores com centavos",
+  "evento": {
+   "nome": "Barco",
+   "data": "2026-12-20",
+   "total": 2347.89,
+   "nao_foi": "abater",
+   "participantes": [
+    {
+     "id": "a",
+     "nome": "Família Lima",
+     "pessoas": 3,
+     "foi": true
+    },
+    {
+     "id": "b",
+     "nome": "Rui",
+     "pessoas": 1,
+     "foi": true
+    },
+    {
+     "id": "c",
+     "nome": "Sol",
+     "pessoas": 2,
+     "foi": true
+    }
+   ],
+   "pagamentos": [
+    {
+     "id": "1",
+     "participante_id": "a",
+     "valor": 1000.5,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    },
+    {
+     "id": "2",
+     "participante_id": "c",
+     "valor": 333.33,
+     "data": "2026-12-01",
+     "tipo": "antecipado"
+    },
+    {
+     "id": "3",
+     "participante_id": "b",
+     "valor": 0.01,
+     "data": "2026-12-01",
+     "tipo": "direto"
+    }
+   ]
+  },
+  "esperado": {
+   "erros": [],
+   "total_c": 234789,
+   "devolver": false,
+   "custo_c": 234789,
+   "n_foram": 6,
+   "por_pessoa_c": 39132,
+   "linhas": [
+    {
+     "id": "a",
+     "nome": "Família Lima",
+     "pessoas": 3,
+     "foi": true,
+     "pago_c": 100050,
+     "cota_c": 117395,
+     "saldo_c": 17345,
+     "situacao": "deve"
+    },
+    {
+     "id": "b",
+     "nome": "Rui",
+     "pessoas": 1,
+     "foi": true,
+     "pago_c": 1,
+     "cota_c": 39131,
+     "saldo_c": 39130,
+     "situacao": "deve"
+    },
+    {
+     "id": "c",
+     "nome": "Sol",
+     "pessoas": 2,
+     "foi": true,
+     "pago_c": 33333,
+     "cota_c": 78263,
+     "saldo_c": 44930,
+     "situacao": "deve"
+    }
+   ],
+   "arrecadado_c": 133384,
+   "direto_c": 100051,
+   "antecipado_c": 33333,
+   "falta_c": 101405,
+   "excesso_c": 0,
+   "devedores_c": 101405,
+   "estornos_c": 0,
+   "transferencias": [
+    {
+     "de": "c",
+     "de_nome": "Sol",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 44930
+    },
+    {
+     "de": "b",
+     "de_nome": "Rui",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 39130
+    },
+    {
+     "de": "a",
+     "de_nome": "Família Lima",
+     "para": "fornecedor",
+     "para_nome": "Fornecedor",
+     "valor_c": 17345
+    }
+   ],
+   "pendentes": [],
+   "conferencias": [
+    {
+     "nome": "Arrecadado + falta = valor total",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma dos estornos = soma das sobras",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Quem deve paga tudo o que deve",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "Soma das cotas = custo de quem foi",
+     "ok": true,
+     "detalhe": ""
+    }
+   ],
+   "ok": true
+  },
+  "texto": "*Barco* — 20/12/2026\nTotal: R$ 2.347,89\nForam 6 pessoas · R$ 391,32 por pessoa\nArrecadado: R$ 1.333,84 · Fornecedor já tem: R$ 1.000,51 · Falta: R$ 1.014,05\n\n*Saldos*\n• Família Lima (3 pessoas): deve R$ 173,45\n• Rui: deve R$ 391,30\n• Sol (2 pessoas): deve R$ 449,30\n\n*Quem paga a quem*\n• Sol pagam R$ 449,30 ao fornecedor\n• Rui paga R$ 391,30 ao fornecedor\n• Família Lima pagam R$ 173,45 ao fornecedor"
+ }
+]

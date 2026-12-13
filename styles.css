@@ -344,3 +344,11 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .nota-cartao .nota-linha{border-radius:14px;padding:12px 16px}.nota-cartao .nota-linha b{font-size:15px}.nota-cartao .nota-linha .nota-pasta{font-size:12px;color:rgba(255,255,255,.58);margin-top:3px}
 .nota-corpo{margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--sec);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .nota-menu button{display:flex;align-items:center}.nota-menu button.on::after{content:"✓";margin-left:auto;padding-left:14px}
+.rt-corpo{overflow-y:auto;flex:1;padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}.rt-corpo h2{margin:18px 0 6px;font-size:17px}.rt-corpo label{display:block;margin:10px 0 4px}
+.rt-linha{display:flex;gap:8px;align-items:center;margin:6px 0}.rt-linha .campo{margin:0}.rt-peq{flex:0 0 auto;width:auto;max-width:44%}.rt-pag{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.rt-x{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--sec);font-size:20px;line-height:1}
+.rt-escolha{display:flex;gap:8px;flex-wrap:wrap}.rt-foi{flex:0 0 auto}.rt-card{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line)}
+.rt-tab{width:100%;border-collapse:collapse;font-size:14px}.rt-tab th{text-align:left;color:var(--ter);font-weight:500;font-size:12px;padding:4px 4px}.rt-tab td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+.rt-deve{color:#ff8f7a}.rt-recebe{color:#7DB070}
+.rt-corpo .campo{width:100%;box-sizing:border-box;min-width:0}.rt-corpo .duas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rt-linha .campo{flex:1 1 0}.rt-linha .rt-peq{flex:0 0 38%;width:38%;max-width:none}.rt-corpo .rt-foi{min-width:84px}
+.rt-corpo .indicadores b{font-size:20px;white-space:nowrap}.rt-tab td,.rt-corpo .selo{white-space:nowrap}.rt-tab td:first-child{white-space:normal}
