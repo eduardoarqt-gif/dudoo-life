@@ -490,7 +490,48 @@ const Pessoal = (function () {
     const f = itens.filter((r) => r.tipo === "foto").sort((a, b) => b.data.localeCompare(a.data)).map((r) => `<div class="linha-lugar"><div><b>${br(r.data)}</b><small>${x.esc(r.notas || "foto no computador")}</small></div></div>`).join("");
     return `${topo}<p class="peq">As fotos de evolução ficam só no computador (aqui aparece o registro).</p>${trancar}${f || '<p class="vazio">Nenhuma foto registrada.</p>'}`;
   }
+  // ---- registrar medições (estilo Hevy): primeiro escolhe o que registrar, depois aparecem os campos
+  const TIPOS_MEDICAO = [["peso", "Só peso"], ["gordura", "Só % de gordura"], ["peso_gordura", "Peso + % de gordura"], ["corpo", "Medidas corporais"]];
+  const CAMPOS_MEDICAO = {
+    peso: [["Peso", "kg"]], gordura: [["% de gordura", "%"]], peso_gordura: [["Peso", "kg"], ["% de gordura", "%"]],
+    corpo: [["Pescoço", "cm"], ["Ombro", "cm"], ["Peito", "cm"], ["Cintura", "cm"], ["Abdômen", "cm"], ["Quadril", "cm"], ["Bíceps esquerdo", "cm"], ["Bíceps direito", "cm"],
+      ["Antebraço esquerdo", "cm"], ["Antebraço direito", "cm"], ["Coxa esquerda", "cm"], ["Coxa direita", "cm"], ["Panturrilha esquerda", "cm"], ["Panturrilha direita", "cm"]],
+  };
+  let tipoMedicao = "peso_gordura";
+  function ultimaMedida(nome) {
+    const s = Dados.itens("saude").filter((r) => r.tipo === "medida" && Dados.normalizar(r.nome) === Dados.normalizar(nome) && r.valor != null).sort((a, b) => (a.data + a.criado_em).localeCompare(b.data + b.criado_em));
+    return s.length ? s[s.length - 1] : null;
+  }
+  function linhasMedicao() {
+    return (CAMPOS_MEDICAO[tipoMedicao] || []).map(([nome, un], n) => {
+      const u = ultimaMedida(nome), dica = u ? String(u.valor).replace(".", ",") + " " + un : "–";
+      return `<label class="med-linha"><span>${x.esc(nome)} (${un})</span><input class="med-in" data-nome="${x.esc(nome)}" data-un="${un}" inputmode="decimal" placeholder="${dica}" title="Valor de ${x.esc(nome)}; em cinza fica o último registro"></label>`;
+    }).join("");
+  }
+  function formMedicoes() {
+    x.abrirFolha(`<div class="med-topo"><button class="btn" data-acao="fechar">Cancelar</button><b>Registrar medições</b><button class="btn p" data-acao="salvar-medicoes">Salvar</button></div>
+      <div class="med-corpo"><div class="duas"><label>O que registrar<select id="mTipo" title="Escolha só o peso, só o % de gordura, os dois ou as medidas do corpo">${TIPOS_MEDICAO.map(([k, t]) => `<option value="${k}" ${k === tipoMedicao ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        ${campo("mData", "Data", br(hoje()), 'inputmode="numeric" placeholder="DD/MM/AAAA"')}</div>
+        <div id="mLinhas">${linhasMedicao()}</div>${area("mNotas", "Anotações", "")}<p id="fErro" class="erro"></p></div>`);
+    const f = document.getElementById("folha"); if (f) f.classList.add("cheia");
+    x.$("#mTipo").addEventListener("change", (e) => { tipoMedicao = e.target.value; x.$("#mLinhas").innerHTML = linhasMedicao(); });
+  }
+  function salvarMedicoes() {
+    const err = (m) => { x.$("#fErro").textContent = m; return false; };
+    const b = x.$("#mData").value.trim(), iso = b ? Dados.brParaISO(b) : ""; if (!iso) return err("Informe a data (DD/MM/AAAA).");
+    const lidos = [];
+    for (const el of document.querySelectorAll("#mLinhas .med-in")) {
+      const t = el.value.trim(); if (!t) continue;
+      const v = numeroBR(t); if (v === null || Number.isNaN(v)) return err("Valor inválido em " + el.dataset.nome + ".");
+      lidos.push({ nome: el.dataset.nome, valor: v, unidade: el.dataset.un });
+    }
+    if (!lidos.length) return err("Preencha pelo menos uma medida.");
+    const notas = x.$("#mNotas").value.trim();
+    lidos.forEach((m) => Dados.adicionar("saude", Object.assign({ valor: null, unidade: "", dose: "", horarios: "", ativo: true, arquivo: "", data: iso, notas, tipo: "medida" }, m)));
+    return true;
+  }
   function formSaude(tipo, r) {
+    if (!r && tipo === "medida") return formMedicoes();
     const t = r ? r.tipo : tipo, titulo = { medida: "medida", remedio: "remédio", exame: "exame" }[t] || "registro";
     let corpo = "";
     if (t === "medida") corpo = `<datalist id="grand">${Object.keys(GRANDEZAS).map((g) => `<option value="${g}">`).join("")}</datalist>
@@ -607,6 +648,7 @@ const Pessoal = (function () {
       case "foto-comparar": compararFotos(); return true;
       case "medida-sel": medidaSel = d.k; x.desenhar(); return true;
       case "periodo-med": periodoMed = d.k; x.desenhar(); return true;
+      case "salvar-medicoes": if (salvarMedicoes()) { x.fecharFolha(); x.desenhar(); x.sincronizar("saude"); } return true;
       case "nova-saude": formSaude(d.t, null); return true;
       case "editar-saude": formSaude(null, Dados.itens("saude").find((r) => r.id === d.id)); return true;
       case "salvar-saude": if (salvarSaude(d.id, d.t)) { x.fecharFolha(); x.desenhar(); x.sincronizar("saude"); } return true;

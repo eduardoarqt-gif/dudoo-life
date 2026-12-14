@@ -352,3 +352,8 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .rt-deve{color:#ff8f7a}.rt-recebe{color:#7DB070}
 .rt-corpo .campo{width:100%;box-sizing:border-box;min-width:0}.rt-corpo .duas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rt-linha .campo{flex:1 1 0}.rt-linha .rt-peq{flex:0 0 38%;width:38%;max-width:none}.rt-corpo .rt-foi{min-width:84px}
 .rt-corpo .indicadores b{font-size:20px;white-space:nowrap}.rt-tab td,.rt-corpo .selo{white-space:nowrap}.rt-tab td:first-child{white-space:normal}
+
+.med-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.med-topo .btn{margin:0;width:auto;padding:8px 16px}.med-corpo{overflow-y:auto;flex:1;min-height:0}
+.med-linha{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #2c2c2e}.med-linha span{flex:1}.med-linha input{width:38%;text-align:right;flex:none}
+.folha.cheia .painel .med-corpo>label:first-of-type{flex:none}
+.med-corpo .duas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.med-corpo input,.med-corpo select{min-width:0;box-sizing:border-box}
