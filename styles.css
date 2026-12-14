@@ -359,3 +359,4 @@ label.op{display:flex;align-items:center;gap:10px}label.op input[type=checkbox]{
 .med-corpo .duas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.med-corpo input,.med-corpo select{min-width:0;box-sizing:border-box}
 
 .abas button span svg{display:block;margin:0 auto}
+.abas button span{height:26px;display:flex;align-items:center;justify-content:center;line-height:1}.abas button span svg{margin:0}
