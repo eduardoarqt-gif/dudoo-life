@@ -1344,6 +1344,8 @@
     if (Financas.acao(acao, d)) return;
     RateioTela.iniciar(ctxPessoal());
     if (RateioTela.acao(acao, d)) return;
+    Treino.iniciar(ctxPessoal());
+    if (Treino.acao(acao, d)) return;
     Precos.iniciar(ctxPessoal());
     if (Precos.acao(acao, d)) return;
     GuardaRoupa.iniciar(ctxPessoal());

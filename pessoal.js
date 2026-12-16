@@ -465,7 +465,8 @@ const Pessoal = (function () {
       const l = itens.filter((r) => r.tipo === "treino").sort((a, b) => (b.data + b.criado_em).localeCompare(a.data + a.criado_em)).slice(0, 80).map((r) =>
         `<details class="card nota"><summary><span class="t"><b>${x.esc(r.nome)}</b><span class="p">${br(r.data)}${r.valor ? " · " + Math.round(r.valor) + " min" : ""}${r.origem === "hevy" ? " · Hevy" : ""}</span></span></summary>
           <div class="nota-texto">${x.esc(r.notas || "")}</div></details>`).join("");
-      return `${topo}<div class="linha-titulo"><h2>Treinos</h2><div>${trancar}</div></div><p class="peq">Importados da Hevy pelo Dudoo do computador (a cada 3 h). Toque para ver os exercícios.</p>${l || '<p class="vazio">Nenhum treino ainda. Eles chegam do computador.</p>'}`;
+      Treino.iniciar(x);
+      return `${topo}<div class="linha-titulo"><h2>Treinos</h2><div>${trancar}</div></div>${Treino.topoAba()}${l ? '<h2>Histórico da Hevy</h2><p class="peq">Treinos antigos importados da Hevy. Toque para ver os exercícios.</p>' + l : ""}`;
     }
     if (abaSaude === "fotos") {
       const fotos = itens.filter((r) => r.tipo === "foto").sort((a, b) => (b.data + b.criado_em).localeCompare(a.data + a.criado_em));
