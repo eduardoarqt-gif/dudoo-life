@@ -33,7 +33,7 @@ const Pessoal = (function () {
     return n;
   }
   const GRANDEZAS = { "Peso": "kg", "Cintura": "cm", "Peito": "cm", "Braço": "cm", "Coxa": "cm", "Quadril": "cm", "% de gordura": "%" };
-  const ABAS_SAUDE = [["medidas", "Medidas"], ["treinos", "Treinos"], ["fotos", "Fotos"], ["remedios", "Remédios"], ["exames", "Exames"]];
+  const ABAS_SAUDE = [["medidas", "Medidas"], ["fotos", "Fotos"], ["remedios", "Remédios"], ["exames", "Exames"]];
 
   // ------------------------------------------------------------------ funções puras (testadas em testes.js)
   const dia = (iso) => { const [a, m, d] = String(iso).slice(0, 10).split("-").map(Number); return Date.UTC(a, m - 1, d) / 86400000; };
@@ -460,13 +460,6 @@ const Pessoal = (function () {
         <div class="linha-lugar" style="border:0"><div><b style="font-size:30px;font-weight:400">${String(r.ultima).replace(".", ",")} ${x.esc(r.unidade || "")}</b>
           <small>${sinal}${String(r.variacao).replace(".", ",")} ${x.esc(r.unidade || "")} desde ${br(serie[0].data)} · ${r.pontos} registro(s)</small></div></div>
         <div class="chips">${periodos}</div>${graficoLinha(filtrada, r.unidade)}<h2>Registros</h2>${registros}`;
-    }
-    if (abaSaude === "treinos") {                           // vêm da Hevy (o computador busca sozinho); só leitura aqui
-      const l = itens.filter((r) => r.tipo === "treino").sort((a, b) => (b.data + b.criado_em).localeCompare(a.data + a.criado_em)).slice(0, 80).map((r) =>
-        `<details class="card nota"><summary><span class="t"><b>${x.esc(r.nome)}</b><span class="p">${br(r.data)}${r.valor ? " · " + Math.round(r.valor) + " min" : ""}${r.origem === "hevy" ? " · Hevy" : ""}</span></span></summary>
-          <div class="nota-texto">${x.esc(r.notas || "")}</div></details>`).join("");
-      Treino.iniciar(x);
-      return `${topo}<div class="linha-titulo"><h2>Treinos</h2><div>${trancar}</div></div>${Treino.topoAba()}${l ? '<h2>Histórico da Hevy</h2><p class="peq">Treinos antigos importados da Hevy. Toque para ver os exercícios.</p>' + l : ""}`;
     }
     if (abaSaude === "fotos") {
       const fotos = itens.filter((r) => r.tipo === "foto").sort((a, b) => (b.data + b.criado_em).localeCompare(a.data + a.criado_em));

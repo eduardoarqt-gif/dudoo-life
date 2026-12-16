@@ -307,6 +307,7 @@
     if (Pessoal.TELAS.includes(sub)) { Pessoal.iniciar(ctxPessoal()); return Pessoal.tela(sub); }
     if (Financas.TELAS.includes(sub)) { Financas.iniciar(ctxPessoal()); return Financas.tela(); }
     if (RateioTela.TELAS.includes(sub)) { RateioTela.iniciar(ctxPessoal()); return RateioTela.tela(); }
+    if (Treino.TELAS.includes(sub)) { Treino.iniciar(ctxPessoal()); return Treino.tela(); }
     if (Precos.TELAS.includes(sub)) { Precos.iniciar(ctxPessoal()); return Precos.tela(); }
     if (Fundos.TELAS.includes(sub)) { Fundos.iniciar(ctxPessoal()); return Fundos.tela(); }
     if (GuardaRoupa.TELAS.includes(sub)) { GuardaRoupa.iniciar(ctxPessoal()); return GuardaRoupa.tela(); }
@@ -333,7 +334,7 @@
     if (sub === "delivery") return telaDelivery();
     // "Mais" como a tela de início do iPhone: ícones quadrados com o nome embaixo (11/12/2026)
     const APPS = [["aba", "assistente", "✦", "Assistente", 265], ["sub", "garagem", "◉", "Garagem", 8], ["sub", "guarda_roupa", "👔", "Guarda-roupa", 215],
-      ["sub", "financas", "$", "Finanças", 145], ["sub", "rateio", "÷", "Rateio", 95], ["sub", "listas", "☰", "Listas", 205], ["sub", "mapa", "◍", "Lugares", 175],
+      ["sub", "financas", "$", "Finanças", 145], ["sub", "treino", "🏋️", "Treino", 20], ["sub", "rateio", "÷", "Rateio", 95], ["sub", "listas", "☰", "Listas", 205], ["sub", "mapa", "◍", "Lugares", 175],
       ["sub", "pessoas", "☺", "Pessoas", 40], ["sub", "saude", "♥", "Saúde", 350], ["sub", "memoria", "⚙", "Configurações", 220]];
     const icones = APPS.map(([acao, alvo, icone, nome, matiz]) => `<button class="app-ico" data-acao="${acao}" data-${acao === "aba" ? "t" : "s"}="${alvo}">
       <i style="--m:${matiz}">${icone}</i><span>${nome}</span></button>`).join("");

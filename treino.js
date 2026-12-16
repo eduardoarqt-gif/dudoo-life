@@ -3,7 +3,7 @@
 // 16/12/2026 (fluxo do Eduardo): 1) cria o treino (ficha) com exercícios, séries e pesos; 2) inicia a ficha e o app mostra a ordem dos exercícios; RPE opcional; timer de intervalo (padrão 60 s, configurável).
 // Coleções extras: `treinos_fichas` e `treinos_ajustes` (um item: descanso_s, usar_rpe). Mesmo formato do computador: app/services/treinos_service.py. Um treino em andamento fica só neste aparelho (localStorage) até o "Concluir".
 const Treino = (function () {
-  let x = null, fechando = -1, ativo = null, vista = "treino", busca = "", grupoSel = "", menuEx = -1, novoEx = false, tic = null;
+  let sub = "treinos", mesCal = null, exSel = "", metrica = "carga", periodo = "6m", x = null, fechando = -1, ativo = null, vista = "treino", busca = "", grupoSel = "", menuEx = -1, novoEx = false, tic = null;
   const CHAVE = "dudoolife.treino_ativo";
   const GRUPOS = ["Peito", "Costas", "Ombros", "Bíceps", "Tríceps", "Pernas", "Glúteos", "Abdômen", "Cardio", "Outro"];
   const TIPOS = [["peso_reps", "Peso e repetições"], ["reps", "Só repetições"], ["tempo", "Tempo"]];
@@ -211,6 +211,10 @@ const Treino = (function () {
   function acao(a, d) {
     switch (a) {
       case "tr-novo": comecar(); return true;
+      case "tr-sub": sub = d.k; x.desenhar(); return true;
+      case "tr-mes": { const dt = new Date(mesCal.a, mesCal.m + Number(d.d), 1); mesCal = { a: dt.getFullYear(), m: dt.getMonth() }; x.desenhar(); return true; }
+      case "tr-met": metrica = d.k; x.desenhar(); return true;
+      case "tr-per": periodo = d.k; x.desenhar(); return true;
       case "tr-ficha-nova": editarFicha(null); return true;
       case "tr-ficha-editar": editarFicha(Dados.itens("treinos_fichas").find((q) => q.id === d.id)); return true;
       case "tr-ficha-iniciar": { const f = Dados.itens("treinos_fichas").find((q) => q.id === d.id); if (f) comecar(f, true); return true; }
@@ -298,7 +302,7 @@ const Treino = (function () {
       <div class="duas"><button class="btn" data-acao="fechar">Fechar</button><button class="btn" data-acao="tr-excluir" data-id="${s.id}">Excluir</button></div>`);
   }
   // topo da aba Treinos: treino em andamento, meus treinos (fichas), ajustes e histórico
-  function topoAba() {
+  function abaTreinos(hevy) {
     const em = emAndamento() && !ativo.modelo, aj = ajustes();
     const fichas = Dados.itens("treinos_fichas").sort((a, b) => norm(a.nome).localeCompare(norm(b.nome))).map((f) =>
       `<div class="linha-lugar"><div data-acao="tr-ficha-editar" data-id="${f.id}"><b>${esc(f.nome)}</b><small>${(f.exercicios || []).length} exercícios · ${(f.exercicios || []).reduce((t, e) => t + (e.series || []).length, 0)} séries</small></div><button class="btn p" data-acao="tr-ficha-iniciar" data-id="${f.id}" title="Começa este treino, na ordem dos exercícios">Iniciar</button></div>`).join("");
@@ -308,7 +312,62 @@ const Treino = (function () {
       <details class="bloco"><summary>Ajustes do treino</summary>
         <label>Intervalo padrão (segundos)<input id="ajDesc" inputmode="numeric" value="${aj.descanso_s}" title="Descanso entre as séries; cada exercício pode ter o seu"></label>
         <label class="op"><input type="checkbox" id="ajRpe" ${aj.usar_rpe ? "checked" : ""}> Mostrar coluna de RPE (esforço, opcional)</label></details>
-      <h2>Histórico</h2>${listaHistorico() || '<p class="vazio">Nenhum treino feito ainda.</p>'}`;
+      <h2>Histórico</h2>${listaHistorico() || '<p class="vazio">Nenhum treino feito ainda.</p>'}${hevy || ""}`;
+  }
+  // ---- calendário (dias treinados com bolinha e o nome do treino) e relatórios (evolução das cargas)
+  const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  function treinosPorDia() {
+    const m = new Map(), add = (d, nome, id) => { if (!d) return; if (!m.has(d)) m.set(d, []); m.get(d).push({ nome, id }); };
+    Dados.itens("treinos_sessoes").forEach((s) => add(s.data, s.nome, s.id));
+    Dados.itens("saude").filter((r) => r.tipo === "treino").forEach((r) => add(r.data, r.nome, ""));
+    return m;
+  }
+  function htmlCalendario() {
+    const hj = new Date(); if (!mesCal) mesCal = { a: hj.getFullYear(), m: hj.getMonth() };
+    const { a, m } = mesCal, pd = treinosPorDia(), n = new Date(a, m + 1, 0).getDate(), ini = (new Date(a, m, 1).getDay() + 6) % 7, hojeS = hojeISO();
+    let dias = "", feitos = 0;
+    for (let i = 0; i < ini; i++) dias += "<div></div>";
+    for (let d = 1; d <= n; d++) {
+      const iso = `${a}-${z(m + 1)}-${z(d)}`, l = pd.get(iso) || []; feitos += l.length;
+      dias += `<div class="cal-d ${l.length ? "on" : ""} ${iso === hojeS ? "hoje" : ""}" ${l.length && l[0].id ? `data-acao="tr-ver" data-id="${l[0].id}"` : ""}><i>${d}</i>${l.length ? `<small>${esc(l[0].nome)}${l.length > 1 ? " +" + (l.length - 1) : ""}</small>` : ""}</div>`;
+    }
+    return `<div class="cal-topo"><button class="btn" data-acao="tr-mes" data-d="-1" aria-label="Mês anterior">‹</button><b>${MESES[m]} de ${a}</b><button class="btn" data-acao="tr-mes" data-d="1" aria-label="Próximo mês">›</button></div>
+      <p class="peq">${feitos} treino(s) em ${MESES[m].toLowerCase()}</p><div class="cal-g cal-sem">${["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((s) => `<span>${s}</span>`).join("")}</div><div class="cal-g">${dias}</div>`;
+  }
+  // série do exercício: um ponto por treino (carga máxima, volume ou 1RM estimado de Epley)
+  function serieEx(nome, met) {
+    const pts = [];
+    sessoes().slice().reverse().forEach((s) => {
+      const e = (s.exercicios || []).find((q) => norm(q.nome) === norm(nome)); if (!e) return;
+      const fe = (e.series || []).filter((q) => q.feita && q.kg != null && q.reps != null); if (!fe.length) return;
+      const v = met === "volume" ? fe.reduce((t, q) => t + q.kg * q.reps, 0) : met === "rm" ? Math.max(...fe.map((q) => q.kg * (1 + q.reps / 30))) : Math.max(...fe.map((q) => q.kg));
+      const melhor = fe.reduce((b, q) => (q.kg > b.kg ? q : b), fe[0]);
+      pts.push({ data: s.data, v: Math.round(v * 10) / 10, kg: melhor.kg, reps: melhor.reps });
+    });
+    return pts;
+  }
+  function htmlRelatorios() {
+    const hj = new Date(), mes = `${hj.getFullYear()}-${z(hj.getMonth() + 1)}`, doMes = sessoes().filter((s) => (s.data || "").startsWith(mes));
+    const hev = Dados.itens("saude").filter((q) => q.tipo === "treino" && (q.data || "").startsWith(mes)).length;
+    const vol = doMes.reduce((t, s) => t + volume(s.exercicios || []), 0), ser = doMes.reduce((t, s) => t + nSeries(s.exercicios || []), 0);
+    const nomes = [...new Map(sessoes().flatMap((s) => (s.exercicios || []).filter((e) => e.tipo === "peso_reps").map((e) => [norm(e.nome), e.nome]))).values()].sort((p, q) => norm(p).localeCompare(norm(q)));
+    if (!nomes.length) return `<div class="tr-stats"><div><small>Treinos no mês</small><b>${doMes.length + hev}</b></div><div><small>Volume</small><b>${kgTxt(vol)}</b></div><div><small>Séries</small><b>${ser}</b></div></div><p class="vazio">Os gráficos aparecem depois do primeiro treino concluído.</p>`;
+    if (!nomes.some((n) => norm(n) === norm(exSel))) exSel = nomes[0];
+    const dias = { "3m": 92, "6m": 183, "1a": 365, tudo: 0 }[periodo], corte = dias ? new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10) : "";
+    const pts = serieEx(exSel, metrica).filter((p) => !corte || p.data >= corte);
+    const un = metrica === "volume" ? "kg (volume)" : "kg", ch = (lista, atual, ac) => lista.map(([k, tx]) => `<button class="chip ${k === atual ? "on" : ""}" data-acao="${ac}" data-k="${k}">${tx}</button>`).join("");
+    const rec = pts.length ? pts.reduce((b, p) => (p.kg > b.kg ? p : b), pts[0]) : null;
+    const lista = pts.slice().reverse().map((p) => `<div class="linha-lugar"><div><b>${txt(p.kg)} kg x ${p.reps}</b><small>${Dados.isoParaBR(p.data)}${metrica !== "carga" ? " · " + txt(p.v) + " kg" : ""}</small></div></div>`).join("");
+    return `<div class="tr-stats"><div><small>Treinos no mês</small><b>${doMes.length + hev}</b></div><div><small>Volume</small><b>${kgTxt(vol)}</b></div><div><small>Séries</small><b>${ser}</b></div></div>
+      <label>Exercício<select id="rlEx">${nomes.map((n) => `<option ${norm(n) === norm(exSel) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <div class="chips">${ch([["carga", "Carga máxima"], ["volume", "Volume"], ["rm", "1RM estimado"]], metrica, "tr-met")}</div>
+      <div class="chips">${ch([["3m", "3 meses"], ["6m", "6 meses"], ["1a", "1 ano"], ["tudo", "Tudo"]], periodo, "tr-per")}</div>
+      ${typeof Pessoal !== "undefined" && Pessoal.graficoLinha ? Pessoal.graficoLinha(pts.map((p) => [p.data, p.v]), un) : ""}
+      ${rec ? `<p class="peq">Recorde de carga no período: <b>${txt(rec.kg)} kg x ${rec.reps}</b> em ${Dados.isoParaBR(rec.data)}</p>` : ""}${lista}`;
+  }
+  function topoAba(hevy) {
+    const chips = [["treinos", "Treinos"], ["calendario", "Calendário"], ["relatorios", "Relatórios"]].map(([k, tx]) => `<button class="chip ${k === sub ? "on" : ""}" data-acao="tr-sub" data-k="${k}">${tx}</button>`).join("");
+    return `<div class="chips">${chips}</div>${sub === "calendario" ? htmlCalendario() : sub === "relatorios" ? htmlRelatorios() : abaTreinos(hevy)}`;
   }
   function ajustou() {
     const n = Math.round(Number(String(document.getElementById("ajDesc").value).replace(",", "."))), c = document.getElementById("ajRpe").checked;
@@ -316,8 +375,17 @@ const Treino = (function () {
     if (a) Dados.atualizar("treinos_ajustes", a.id, v); else Dados.adicionar("treinos_ajustes", v);
     x.sincronizar("treinos_ajustes");
   }
-  document.addEventListener("change", (ev) => { if (ev.target && (ev.target.id === "ajDesc" || ev.target.id === "ajRpe")) ajustou(); });
+  document.addEventListener("change", (ev) => { if (ev.target && ev.target.id === "rlEx") { exSel = ev.target.value; x.desenhar(); return; }
+    if (ev.target && (ev.target.id === "ajDesc" || ev.target.id === "ajRpe")) ajustou(); });
 
-  return { iniciar, acao, topoAba, emAndamento, TELAS: [] };
+  // tela própria "Treino" no Mais (fora da área protegida da Saúde); treinos antigos da Hevy ficam no fim, só para consulta
+  function hevyAntigos() {
+    const l = Dados.itens("saude").filter((r) => r.tipo === "treino").sort((a, b) => (b.data + b.criado_em).localeCompare(a.data + a.criado_em)).slice(0, 80).map((r) =>
+      `<details class="card nota"><summary><span class="t"><b>${esc(r.nome)}</b><span class="p">${Dados.isoParaBR(r.data)}${r.valor ? " · " + Math.round(r.valor) + " min" : ""} · Hevy</span></span></summary><div class="nota-texto">${esc(r.notas || "")}</div></details>`).join("");
+    return l ? '<h2>Histórico da Hevy</h2><p class="peq">Treinos antigos importados da Hevy. Toque para ver os exercícios.</p>' + l : "";
+  }
+  function tela() { return `${x.voltar}<h1>Treino</h1>${topoAba(hevyAntigos())}`; }
+
+  return { iniciar, acao, topoAba, emAndamento, TELAS: ["treino"], tela };
 })();
 if (typeof module !== "undefined") module.exports = Treino;
