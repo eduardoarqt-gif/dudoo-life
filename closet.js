@@ -102,6 +102,7 @@ const Closet = (function () {
 .closet .cl-veu{position:absolute;inset:0;background:#0006;z-index:70}
 .closet .cl-folha{position:absolute;z-index:80;left:0;right:0;bottom:0;margin:auto;max-width:760px;max-height:78%;overflow:auto;background:var(--papel);border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));animation:clSobe .4s cubic-bezier(.3,.8,.3,1);overscroll-behavior:contain}
 .closet .cl-folha h2{font:italic 400 25px var(--serifa);margin:0 44px 14px 0;color:inherit}.closet .cl-folha .cl-x{position:absolute;right:12px;top:12px;width:44px;height:44px;font-size:24px}
+.closet .cl-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.closet .cl-filtros button{min-height:38px;padding:0 14px;border-radius:19px;background:#e4d8c6;color:#33251b;font-size:13px}.closet .cl-filtros button.s{background:#33251b;color:#fbf7f0}
 .closet .cl-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.closet .cl-grade button{background:#efe6d9;border-radius:14px;padding:12px 8px;text-align:center;font-size:12px}.closet .cl-grade button.s{outline:2px solid #a8713c}
 .closet .cl-grade img{height:130px;max-width:100%;object-fit:contain;display:block;margin:0 auto 8px}.closet .cl-grade b{display:block;font:400 16px var(--serifa);overflow:hidden;text-overflow:ellipsis}
 .closet .cl-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.closet .cl-acoes button{flex:1 1 140px;min-height:46px;border-radius:12px;background:#33251b;color:#fbf7f0;font-size:15px}.closet .cl-acoes button.leve{background:#e4d8c6;color:#33251b}
@@ -110,7 +111,7 @@ const Closet = (function () {
 @media(prefers-reduced-motion:reduce){.closet *{transition:none!important;animation:none!important}}`;
 
   const provas = new Map();                                                  // prova pronta por combinação (a mesma combinação não gasta de novo)
-  let provando = "", host = null, raiz = null, sel = { cima: null, baixo: null, calcado: null }, pag = { cima: 0, baixo: 0 }, perto = false, lookAtual = null, vez = 0, tempoAviso = 0, folhaAberta = null, marca = "";
+  let provando = "", host = null, raiz = null, sel = { cima: null, baixo: null, calcado: null }, pag = { cima: 0, baixo: 0 }, perto = false, lookAtual = null, vez = 0, tempoAviso = 0, folhaAberta = null, marca = "", filtro = "tudo";
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const q = (s) => raiz.querySelector(s);
   const dados = () => { const d = host.dados(); return { roupas: d.roupas || [], looks: d.looks || [] }; };
@@ -201,7 +202,7 @@ const Closet = (function () {
   function centro(modo) { q(".cl-janela").scrollTo({ left: (q(".cl-cena").offsetWidth - raiz.clientWidth) / 2, behavior: modo || "smooth" }); }
   function atualizar() {                                                       // dados mudaram (edição, sincronização): redesenha só se for preciso
     if (!raiz) return;
-    const { roupas, looks } = dados(); if (JSON.stringify([roupas, looks]) === marca) return;
+    const { roupas, looks } = dados(); if (assinatura(roupas, looks) === marca) return;
     Object.keys(sel).forEach((s) => { if (sel[s] && !roupas.some((r) => r.id === sel[s])) sel[s] = null; });
     pintarTudo(); if (folhaAberta) folhaAberta();
   }
@@ -211,8 +212,10 @@ const Closet = (function () {
   function visto(esquerda) { const i = document.createElement("i"); i.className = "cl-ok"; i.textContent = "✓"; if (esquerda) i.style.left = esquerda; return i; }
   function semTexto() { const i = new Image(); i.alt = ""; return i; }
 
+  // carimbo de hora mudando sozinho (sincronização) não é motivo para redesenhar
+  const assinatura = (roupas, looks) => JSON.stringify([roupas, looks], (k, v) => (k === "atualizado_em" ? undefined : v));
   function pintarTudo() {
-    const { roupas, looks } = dados(); marca = JSON.stringify([roupas, looks]);
+    const { roupas, looks } = dados(); marca = assinatura(roupas, looks);
     const caixa = q(".cl-pecas"); caixa.textContent = ""; q(".cl-etq").hidden = true;
     for (const s of ["cima", "baixo"]) {
       const p = pagina(doSlot(roupas, s), pag[s], POR_LADO[s]), cx = s === "cima" ? 15.8 : 83.2, passo = s === "cima" ? 4 : 5.3; pag[s] = p.pag;
@@ -280,17 +283,25 @@ const Closet = (function () {
   // ------------------------------------------------------------------ folhas (todas as peças, gavetas, meu look)
   const tirarFolha = () => raiz.querySelectorAll(".cl-veu,.cl-folha").forEach((e) => e.remove());
   function fecharFolha() { folhaAberta = null; tirarFolha(); }
-  function folha(titulo, cartoes, vazio, acoes) {
+  function folha(titulo, cartoes, vazio, acoes, filtros) {
+    const antes = raiz.querySelector(".cl-folha"), rolagem = antes && antes.getAttribute("aria-label") === titulo ? antes.scrollTop : null;   // mesma folha redesenhada: não volta ao topo
     tirarFolha(); const veu = document.createElement("div"), f = document.createElement("section");
     veu.className = "cl-veu"; veu.dataset.cl = "fechar"; f.className = "cl-folha"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", titulo);
-    f.innerHTML = `<button class="cl-x" data-cl="fechar" aria-label="Fechar">×</button><h2>${esc(titulo)}</h2>${cartoes.length ? "" : `<p>${esc(vazio)}</p>`}<div class="cl-grade"></div>${acoes ? `<div class="cl-acoes">${acoes}</div>` : ""}`;
+    f.innerHTML = `<button class="cl-x" data-cl="fechar" aria-label="Fechar">×</button><h2>${esc(titulo)}</h2>${filtros || ""}${cartoes.length ? "" : `<p>${esc(vazio)}</p>`}<div class="cl-grade"></div>${acoes ? `<div class="cl-acoes">${acoes}</div>` : ""}`;
     const g = f.querySelector(".cl-grade");
     cartoes.forEach((c) => { const b = document.createElement("button"), im = semTexto(); b.dataset.cl = c.acao; b.dataset.id = c.id; if (c.sel) b.className = "s"; b.append(im); b.insertAdjacentHTML("beforeend", `<b>${esc(c.t)}</b>${esc(c.s)}`); g.append(b); c.img(im); });
+    if (rolagem !== null) f.style.animation = "none";
     raiz.append(veu, f);
+    if (rolagem !== null) f.scrollTop = rolagem;
   }
   const cartao = (acao) => (r) => ({ acao, id: r.id, t: nomeDaMarca(r), s: r.nome, sel: Object.values(sel).includes(r.id), img: (im) => por(im, r) });
   const NOVA = '<button data-cl="nova">+ Peça</button>';
-  function abrirTodas() { folhaAberta = abrirTodas; const { roupas } = dados(); folha("Todas as peças", ["cima", "baixo", "calcado", "gaveta"].flatMap((s) => doSlot(roupas, s)).map(cartao("escolher")), "Nenhuma peça ainda.", NOVA); }
+  const FILTROS = [["tudo", "Tudo", "Mostrar todas as peças"], ["cima", "Parte de cima", "Camisas, camisetas, polos, moletons e casacos"], ["baixo", "Parte de baixo", "Calças e bermudas"], ["calcado", "Sapatos", "Calçados"], ["gaveta", "Acessórios", "Bonés e outros acessórios"]];
+  function abrirTodas() {
+    folhaAberta = abrirTodas; const { roupas } = dados(), lista = (filtro === "tudo" ? ["cima", "baixo", "calcado", "gaveta"] : [filtro]).flatMap((s) => doSlot(roupas, s));
+    const chips = `<div class="cl-filtros">${FILTROS.map(([k, n, dica]) => `<button data-cl="filtro" data-k="${k}"${filtro === k ? ' class="s" aria-pressed="true"' : ""} title="${dica}">${n}</button>`).join("")}</div>`;
+    folha("Todas as peças", lista.map(cartao("escolher")), filtro === "tudo" ? "Nenhuma peça ainda." : "Nada nesse filtro.", NOVA, chips);
+  }
   function abrirMeu() {
     folhaAberta = abrirMeu; const { roupas, looks } = dados(), look = looks.find((l) => l.id === lookAtual), ps = Object.values(sel).map((id) => roupas.find((r) => r.id === id)).filter(Boolean);
     folha(look ? look.nome : "Look novo", ps.map(cartao("ver-peca")), "Toque numa peça do closet para começar.", ps.length ? `<button data-cl="usar">Usei hoje</button>${look ? '<button class="leve" data-cl="editar-look">Editar look e foto</button>' : '<button class="leve" data-cl="salvar">' + (provas.has(chaveDaProva(sel)) ? "Salvar look com esta foto" : "Salvar look") + '</button>'}` : "");
@@ -335,6 +346,7 @@ const Closet = (function () {
       case "ant": andar(-1); break;
       case "prox": andar(1); break;
       case "todas": abrirTodas(); break;
+      case "filtro": filtro = d.k; abrirTodas(); raiz.querySelector(".cl-folha").scrollTop = 0; break;
       case "meu": abrirMeu(); break;
       case "gaveta": abrirGaveta(d.k); break;
       case "abrir-look": { const { roupas, looks } = dados(), l = looks.find((i) => i.id === d.id); fecharFolha(); if (l) { usarLook(l, roupas); pintarTudo(); centro(); } break; }
