@@ -100,9 +100,10 @@ const Treino = (function () {
   // ---- desenho
   function desenhar() {
     if (!ativo) return;
+    const f = document.getElementById("folha"), antes = f && !f.hidden && f.dataset.vista === vista ? f.querySelector(".tr-corpo") : null, rolagem = antes ? antes.scrollTop : 0;
     x.abrirFolha(vista === "escolher" ? htmlEscolher() : htmlTreino());
-    const f = document.getElementById("folha"); if (f) f.classList.add("cheia", "treino");
-    batida();
+    if (f) { f.classList.add("cheia", "treino"); f.dataset.vista = vista; const corpo = f.querySelector(".tr-corpo"); if (corpo) corpo.scrollTop = rolagem; }      // redesenhar não volta ao topo
+    batida(); mini();
   }
   const indiceAtual = () => { const i = ativo.exercicios.findIndex((e) => e.series.some((s) => !s.feita)); return i < 0 ? ativo.exercicios.length : i; };
   function htmlTreino() {
@@ -147,7 +148,7 @@ const Treino = (function () {
       return m ? `<div class="tr-serie m"><span class="tr-n">${n + 1}</span><span class="tr-cs">${campos}</span>${rm}</div>`
         : `<div class="tr-serie ${s.feita ? "ok" : ""} ${rpe ? "rp" : ""}"><span class="tr-n">${n + 1}</span><span class="tr-ant">${esc(rotuloSerie(e, a))}</span><span class="tr-cs">${campos}${rp}</span><button class="tr-ok" data-acao="tr-ok" data-e="${i}" data-s="${n}" title="Marca a série como feita e inicia o intervalo">✓</button>${rm}</div>`;
     }).join("");
-    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="-1" title="Faz este exercício vir antes"${i ? "" : " disabled"}>↑ Subir</button><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="1" title="Faz este exercício vir depois"${i < ativo.exercicios.length - 1 ? "" : " disabled"}>↓ Descer</button><button class="btn" data-acao="tr-rm-ex" data-e="${i}">Remover exercício</button></div>` : "";
+    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="-1" title="Faz este exercício vir antes"${i ? "" : " disabled"}>↑ Subir</button><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="1" title="Faz este exercício vir depois"${i < ativo.exercicios.length - 1 ? "" : " disabled"}>↓ Descer</button><button class="btn" data-acao="tr-rm-ex" data-e="${i}" title="${m ? "Tira do treino" : "Tira só do treino de hoje; o treino salvo não muda"}">Remover exercício</button></div>` : "";
     const feito = !m && e.series.every((s) => s.feita), eAtual = !m && i === cur;
     const cabLinha = m ? `<div class="tr-serie m tr-cab"><span>SÉRIE</span><span class="tr-cs">${cab}</span><span></span></div>` : `<div class="tr-serie ${rpe ? "rp" : ""} tr-cab"><span>SÉRIE</span><span>ANTERIOR</span><span class="tr-cs">${cab}${rpe ? "<span>RPE</span>" : ""}</span><span>✓</span><span></span></div>`;
     return `<div class="tr-ex ${feito ? "feito" : ""} ${eAtual ? "atual" : ""}"><div class="tr-ex-cab"><span class="tr-ord">${feito ? "✓" : i + 1}</span><b>${esc(e.nome)}</b><button class="tr-mais" data-acao="tr-menu" data-e="${i}" aria-label="Mais opções">⋮</button></div>${menu}
@@ -183,6 +184,38 @@ const Treino = (function () {
   }
   function apito() { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); const C = window.AudioContext || window.webkitAudioContext, c = new C(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); o.stop(c.currentTime + 0.25); } catch (e) {} }
 
+  // ---- aviso flutuante com o treino minimizado: tempo (ou descanso) e o que vem agora
+  function proxima() {
+    for (const e of ativo.exercicios) {
+      const n = e.series.findIndex((s) => !s.feita); if (n < 0) continue;
+      const s = e.series[n], pl = s.plan || {}, ant = anterior(e)[n] || {}, kg = s.kg ?? pl.kg ?? ant.kg, reps = s.reps ?? pl.reps ?? ant.reps, tp = s.tempo_s ?? pl.tempo_s ?? ant.tempo_s;
+      const alvo = e.tipo === "tempo" ? (tp != null ? mmss(tp) : "") : [e.tipo === "peso_reps" && kg != null ? `${txt(kg)} kg` : "", reps != null ? `${reps} reps` : ""].filter(Boolean).join(" × ");
+      return { nome: e.nome, serie: `Série ${n + 1} de ${e.series.length}${alvo ? " · " + alvo : ""}` };
+    }
+    return { nome: ativo.exercicios.length ? "Todos os exercícios feitos" : "Treino sem exercícios", serie: "Toque para voltar ao treino" };
+  }
+  function mini() {
+    const app = document.getElementById("app"), f = document.getElementById("folha");
+    if (!app) return;
+    let caixa = document.getElementById("trMini");
+    if (!ativo) ler();
+    if (!ativo || ativo.modelo || (f && !f.hidden)) { if (caixa) caixa.hidden = true; return; }
+    if (ativo.descanso && ativo.descanso.fim <= Date.now()) { ativo.descanso = null; guardar(); apito(); }
+    if (!caixa) {
+      caixa = document.createElement("div"); caixa.id = "trMini"; caixa.className = "tr-mini";
+      caixa.innerHTML = '<div data-acao="tr-continuar" title="Voltar ao treino"><small id="trMiniRot"></small><div class="tr-mini-tempo" id="trMiniTempo"></div><b id="trMiniNome"></b><span id="trMiniSerie"></span></div>'
+        + '<div class="tr-mini-bts"><button class="btn" id="trMiniPular" data-acao="tr-pular" title="Encerra o intervalo agora">Pular descanso</button><button class="btn p" data-acao="tr-continuar" title="Abre o treino em andamento">Voltar ao treino</button></div>';
+      app.appendChild(caixa);
+    }
+    const d = ativo.descanso, p = proxima(), poe = (id, t) => { const el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; };
+    caixa.hidden = false; caixa.classList.toggle("descanso", !!d);
+    poe("trMiniRot", d ? "Descanso · a seguir" : `${ativo.nome || "Treino"} · agora`);
+    poe("trMiniTempo", d ? mmss(Math.ceil((d.fim - Date.now()) / 1000)) : dur(segundos()));
+    poe("trMiniNome", p.nome); poe("trMiniSerie", p.serie);
+    document.getElementById("trMiniPular").hidden = !d;
+  }
+  setInterval(mini, 1000);
+
   // ---- ações
   function atual(d) { return ativo.exercicios[Number(d.e)]; }
   function concluirSerie(d) {
@@ -204,7 +237,7 @@ const Treino = (function () {
       exercicios: feitos.map((e) => ({ id: e.id, exercicio_id: e.exercicio_id, nome: e.nome, tipo: e.tipo, descanso_s: e.descanso_s, nota: e.nota || "", series: e.series.map((s) => ({ kg: s.kg ?? null, reps: s.reps ?? null, tempo_s: s.tempo_s ?? null, rpe: s.rpe ?? null, feita: true })) })) });
     x.sincronizar("treinos_sessoes"); descartar(true);
   }
-  function descartar(salvou) { parar(); ativo = null; guardar(); x.fecharFolha(); x.desenhar(); if (salvou) alert("Treino salvo no histórico."); }
+  function descartar(salvou) { parar(); ativo = null; guardar(); x.fecharFolha(); x.desenhar(); mini(); if (salvou) alert("Treino salvo no histórico."); }
   function adicionarEx(ex) {
     ativo.exercicios.push({ id: uid("e"), exercicio_id: ex.id, nome: ex.nome, tipo: ex.tipo || "peso_reps", descanso_s: ex.descanso_s || null, nota: "", series: [vazia()] });
     guardar(); vista = "treino"; busca = ""; desenhar();
@@ -227,7 +260,7 @@ const Treino = (function () {
       case "tr-repetir": { const s = Dados.itens("treinos_sessoes").find((q) => q.id === d.id); if (!s) return true; if (ativo && !confirm("Já existe um treino em andamento. Substituir por este?")) return true; ativo = null; x.fecharFolha(); comecar(s); return true; }
       case "tr-ver": detalhe(d.id); return true;
       case "tr-excluir": if (confirm("Excluir este treino do histórico? Não dá para desfazer.")) { Dados.remover("treinos_sessoes", d.id); x.sincronizar("treinos_sessoes"); x.fecharFolha(); x.desenhar(); } return true;
-      case "tr-min": parar(); x.fecharFolha(); x.desenhar(); return true;
+      case "tr-min": parar(); x.fecharFolha(); x.desenhar(); mini(); return true;
       case "tr-concluir": concluir(); return true;
       case "tr-cancelar": if (confirm("Cancelar e descartar este treino?")) descartar(); return true;
       case "tr-add-ex": vista = "escolher"; busca = ""; grupoSel = ""; novoEx = false; desenhar(); return true;
@@ -265,12 +298,12 @@ const Treino = (function () {
       }
       case "tr-menu": menuEx = menuEx === Number(d.e) ? -1 : Number(d.e); desenhar(); return true;
       case "tr-rm-serie": { const e = atual(d); if (e.series.length > 1) e.series.splice(Number(d.s), 1); menuEx = -1; guardar(); desenhar(); return true; }
-      case "tr-rm-ex": if (confirm("Remover este exercício do treino?")) { ativo.exercicios.splice(Number(d.e), 1); menuEx = -1; guardar(); desenhar(); } return true;
+      case "tr-rm-ex": if (confirm(ativo.modelo ? "Remover este exercício do treino?" : "Remover este exercício só do treino de hoje? O treino salvo continua igual.")) { ativo.exercicios.splice(Number(d.e), 1); menuEx = -1; guardar(); desenhar(); } return true;
       case "tr-descanso": { const e = atual(d), v = prompt("Intervalo deste exercício em segundos (vazio = padrão do app):", String(descansoDe(e))); const n = v == null ? null : Math.round(Number(String(v).replace(",", "."))); if (v != null && String(v).trim() === "") { e.descanso_s = null; guardar(); desenhar(); } else if (n && n > 0 && n < 3600) { e.descanso_s = n; guardar(); desenhar(); } return true; }
       case "tr-nota": { const e = atual(d); e.mostrarNota = !e.mostrarNota; guardar(); desenhar(); return true; }
       case "tr-menos": if (ativo && ativo.descanso) { ativo.descanso.fim -= 15000; guardar(); batida(); } return true;
       case "tr-mais15": if (ativo && ativo.descanso) { ativo.descanso.fim += 15000; ativo.descanso.total += 15; guardar(); batida(); } return true;
-      case "tr-pular": if (ativo) { ativo.descanso = null; guardar(); batida(); } return true;
+      case "tr-pular": if (ativo) { ativo.descanso = null; guardar(); batida(); mini(); } return true;
     }
     return false;
   }
