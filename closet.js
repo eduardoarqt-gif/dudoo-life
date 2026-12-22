@@ -237,15 +237,15 @@ const Closet = (function () {
     const eu = ++vez, igual = (l) => JSON.stringify(selecaoDoLook(l, roupas)) === JSON.stringify(sel), look = looks.find((l) => l.id === lookAtual && igual(l)) || acharLook(looks, sel);
     lookAtual = look ? look.id : null; q(".cl-look em").textContent = look ? look.nome : sel.cima || sel.baixo ? "Look novo" : "Escolha uma peça";
     let url = null;
-    const chave = chaveDaProva(sel), combinacaoNova = !look && !!(sel.cima && sel.baixo);
-    if (combinacaoNova) await recuperarProva(chave);
+    const chave = chaveDaProva(sel), combinacaoNova = !look && !!(sel.cima && sel.baixo), podeProvar = !!(sel.cima && sel.baixo);   // look salvo também pode ser vestido em você (sem o celular da foto original)
+    if (podeProvar) await recuperarProva(chave);
     if (eu !== vez || !raiz) return;
-    const pronta = combinacaoNova && provas.get(chave);
+    const pronta = podeProvar && provas.get(chave);
     if (look && look.arquivo) { try { url = await host.foto(look.arquivo); if (url) await carregar(url); } catch (x) { url = null; } }
     if (eu !== vez || !raiz) return;
-    q(".cl-provar").hidden = !(host.provar && combinacaoNova && !pronta && !provando);                                           // o usuário já trocou de look enquanto a foto chegava
+    q(".cl-provar").hidden = !(host.provar && podeProvar && !pronta && !provando);                                           // o usuário já trocou de look enquanto a foto chegava
     const e = q(".cl-espelho"), chao = document.createElement("i"), brilho = document.createElement("i"); chao.className = "cl-chao"; brilho.className = "cl-brilho"; e.textContent = ""; e.append(chao);
-    if (pronta) { const im = new Image(); im.src = pronta; im.alt = "Você com esta combinação"; im.className = "cl-eu cheia"; e.append(im); q(".cl-look em").textContent = "Prova nova"; }
+    if (pronta) { const im = new Image(); im.src = pronta; im.alt = "Você com esta combinação"; im.className = "cl-eu cheia"; e.append(im); if (combinacaoNova) q(".cl-look em").textContent = "Prova nova"; }
     else if (url) { const im = new Image(); im.src = url; im.alt = "Você com o look " + look.nome; im.className = "cl-eu" + (/\.jpe?g$/i.test(look.arquivo) ? " cheia" : ""); e.append(im); }
     else for (const s of ["calcado", "baixo", "cima"]) {                       // sem foto do look: as próprias peças, na posição do corpo
       const r = roupas.find((i) => i.id === sel[s]); if (!r) continue;
