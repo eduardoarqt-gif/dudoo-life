@@ -272,9 +272,9 @@ const Closet = (function () {
     usarLook(l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length], roupas); pintarTudo();
   }
   function zoom(v) { perto = v; const cel = raiz.clientWidth < 700; q(".cl-cena").style.transform = v ? `scale(${cel ? 1.18 : 1.32})` : ""; if (v && cel) centro(); }
-  function avisar(t) {
+  function avisar(t, ms) {
     raiz.querySelectorAll(".cl-aviso").forEach((a) => a.remove()); const a = document.createElement("div"); a.className = "cl-aviso"; a.setAttribute("role", "status"); a.textContent = t; raiz.append(a);
-    clearTimeout(tempoAviso); tempoAviso = setTimeout(() => a.remove(), 2600);
+    clearTimeout(tempoAviso); tempoAviso = setTimeout(() => a.remove(), ms || 2600);
   }
 
   // ------------------------------------------------------------------ folhas (todas as peças, gavetas, meu look)
@@ -295,6 +295,12 @@ const Closet = (function () {
     folhaAberta = abrirMeu; const { roupas, looks } = dados(), look = looks.find((l) => l.id === lookAtual), ps = Object.values(sel).map((id) => roupas.find((r) => r.id === id)).filter(Boolean);
     folha(look ? look.nome : "Look novo", ps.map(cartao("ver-peca")), "Toque numa peça do closet para começar.", ps.length ? `<button data-cl="usar">Usei hoje</button>${look ? '<button class="leve" data-cl="editar-look">Editar look e foto</button>' : '<button class="leve" data-cl="salvar">' + (provas.has(chaveDaProva(sel)) ? "Salvar look com esta foto" : "Salvar look") + '</button>'}` : "");
   }
+  // "Vestir em mim": mostra quais peças vão ser vestidas (as marcadas no closet) e só então gasta a prova
+  function abrirProva() {
+    folhaAberta = abrirProva; const { roupas } = dados(), ps = Object.values(sel).map((id) => roupas.find((r) => r.id === id)).filter(Boolean);
+    folha("Vestir em mim: estas peças", ps.map((r) => Object.assign(cartao("nada")(r), { sel: false })), "Escolha uma camisa e uma calça no closet.",
+      '<button data-cl="provar-ok">Vestir agora (cerca de US$ 0,07)</button><button class="leve" data-cl="todas">Trocar peças</button>');
+  }
   function fotoDoLook(l, im) { if (!l.arquivo) { im.remove(); return; } Promise.resolve(host.foto(l.arquivo)).then((u) => { if (u) im.src = u; else im.remove(); }).catch(() => im.remove()); }
   function abrirGaveta(k) {
     folhaAberta = () => abrirGaveta(k); const { roupas, looks } = dados();
@@ -311,10 +317,10 @@ const Closet = (function () {
   async function provar() {
     if (!host.provar || provando) return;
     const { roupas, looks } = dados(), pedido = montarProva(sel, roupas, looks), chave = chaveDaProva(sel);
-    if (pedido.erro) { avisar(pedido.erro); return; }
+    if (pedido.erro) { avisar(pedido.erro, 9000); return; }
     provando = chave; espelho(roupas, looks);
     try { const url = await host.provar(pedido); provas.set(chave, url); if (host.guardarProva) Promise.resolve(host.guardarProva(chave, url)).catch(() => {}); }
-    catch (e) { avisar((e && e.message) || "Não consegui provar agora."); }
+    catch (e) { avisar((e && e.message) || "Não consegui provar agora.", 9000); }
     provando = ""; if (raiz) { const d = dados(); espelho(d.roupas, d.looks); }
   }
   const idsDoLook = () => { const { looks } = dados(), l = looks.find((i) => i.id === lookAtual); return l ? l.pecas.slice() : Object.values(sel).filter(Boolean); };
@@ -334,7 +340,9 @@ const Closet = (function () {
       case "abrir-look": { const { roupas, looks } = dados(), l = looks.find((i) => i.id === d.id); fecharFolha(); if (l) { usarLook(l, roupas); pintarTudo(); centro(); } break; }
       case "usar": fecharFolha(); Promise.resolve(host.usar(idsDoLook())).then(() => { atualizar(); avisar("Uso de hoje registrado"); }).catch(() => avisar("Não consegui registrar")); break;
       case "salvar": fecharFolha(); host.salvarLook(idsDoLook(), provas.get(chaveDaProva(sel)) || null); break;
-      case "provar": provar(); break;
+      case "provar": abrirProva(); break;
+      case "provar-ok": fecharFolha(); provar(); break;
+      case "nada": break;
       case "editar-look": fecharFolha(); if (lookAtual) host.editarLook(lookAtual); break;
       case "nova": fecharFolha(); host.novaPeca(); break;
       case "fechar": fecharFolha(); break;
