@@ -226,8 +226,30 @@ const GuardaRoupa = (function () {
 
   // ---- closet (closet.js): tela cheia por cima da aba; aparece e some junto com ela
   const urlDaFoto = async (arq) => { const i = await imagemDaFoto(arq); return i ? i.src : null; };
-  const HOST = { base: "img/closet/", dados: () => ({ roupas: Dados.itens("roupas"), looks: Dados.itens("looks") }), foto: urlDaFoto,
-    usar: (ids) => registrarUso(ids, "Registrei o uso do look."), salvarLook: (pecas) => formLook(null, pecas), editarLook: (id) => formLook(Dados.itens("looks").find((l) => l.id === id)),
+  // prova virtual: manda a foto-base e as fotos de referência para a função do Wix (que mede, reserva e só então chama a IA)
+  const MODELO_PROVA = "gemini-3.1-flash-image";
+  async function fotoParaIA(arq) {
+    const img = await imagemDaFoto(arq); if (!img) throw new Error("Falta uma foto aqui no iPhone (" + arq + "). Abra o app com internet e tente de novo.");
+    const f = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"), k = c.getContext("2d");
+    c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    k.fillStyle = "#e8e8e8"; k.fillRect(0, 0, c.width, c.height); k.drawImage(img, 0, 0, c.width, c.height);      // foto recortada (transparente) vai sobre fundo liso
+    return { mime: "image/jpeg", base64: c.toDataURL("image/jpeg", 0.85).split(",")[1] };
+  }
+  async function provarNaIA(pedido) {
+    const cfg = window.DUDOO_CONFIG || {}, token = localStorage.getItem("dudolife.tokenIA") || "", base = baseDoProvador();
+    if (!token) throw new Error("Falta o token do assistente. Cole em Mais → Dados → Assistente.");
+    if (!base) throw new Error("Falta a foto-base do Provador (cadastre no computador).");
+    const imagens = []; for (const arq of [base.arquivo].concat(pedido.refs)) imagens.push(await fotoParaIA(arq));
+    const r = await fetch(String(cfg.proxyIA).replace("dudoo_life_ia", "dudoo_life_prova"), { method: "POST", headers: { "Content-Type": "application/json", "X-Dudoo-Token": token },
+      body: JSON.stringify({ origem: "iphone", versao: cfg.versao || "", instrucao: pedido.instrucao, imagens }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) throw new Error("O token do assistente foi recusado.");
+    if (!r.ok || !j.ok) throw new Error(j.erro || "A prova não deu certo (erro " + r.status + ").");
+    try { Dados.registrarUsoImagem("prova_virtual", MODELO_PROVA, j.custo_usd || 0.07); } catch (e) {}
+    return "data:" + j.mime + ";base64," + j.base64;
+  }
+  const HOST = { base: "img/closet/", provar: provarNaIA, dados: () => ({ roupas: Dados.itens("roupas"), looks: Dados.itens("looks") }), foto: urlDaFoto,
+    usar: (ids) => registrarUso(ids, "Registrei o uso do look."), salvarLook: (pecas, foto) => formLook(null, pecas, foto), editarLook: (id) => formLook(Dados.itens("looks").find((l) => l.id === id)),
     editarPeca: (id) => { formPeca(Dados.itens("roupas").find((r) => r.id === id)); hidratar(); }, novaPeca: () => formPeca(null), organizar: () => { aba = "pecas"; x.desenhar(); },
     sair: () => { const b = document.querySelector('#app [data-acao="sub"][data-s="menu"]'); if (b) b.click(); } };
   function cuidarDoCloset() {
@@ -426,7 +448,7 @@ const GuardaRoupa = (function () {
 
   // ---- looks
   let fotoLook = null;                                                          // foto escolhida no formulário do look (Blob)
-  function formLook(l, escolhidas) {
+  function formLook(l, escolhidas, fotoPronta) {
     fotoLook = null;
     const roupas = Dados.itens("roupas").sort(ordemPecas), marcadas = new Set(l ? l.pecas : escolhidas || []);
     const grade = roupas.map((r) => `<label class="gr-pick">${miniatura(r, "peq")}<input type="checkbox" name="lkPeca" value="${r.id}" ${marcadas.has(r.id) ? "checked" : ""}><span>${x.esc(r.nome)}</span></label>`).join("");
@@ -438,6 +460,7 @@ const GuardaRoupa = (function () {
       <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="gr-salvar-look" data-id="${l ? l.id : ""}">Salvar</button></div>
       ${l ? `<button class="link perigo" data-acao="gr-excluir-look" data-id="${l.id}">Excluir</button>` : ""}`);
     hidratar();
+    if (fotoPronta) fetch(fotoPronta).then((r) => r.blob()).then((b) => { fotoLook = b; const a = x.$("#lFotoAviso"); if (a) a.textContent = "Foto da prova pronta: ela vai junto com o look."; }).catch(() => {});
     x.$("#lFoto").addEventListener("change", async (ev) => {
       const arq = ev.target.files && ev.target.files[0], avisar = (m) => { const a = x.$("#lFotoAviso"); if (a) a.textContent = m; }; if (!arq) return; avisar("Preparando a foto…");
       try { const img = await carregarImagem(arq); fotoLook = await paraBlob(reduzirPara(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 1600), "image/jpeg", 0.86); avisar("Foto pronta."); }

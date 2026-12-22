@@ -637,6 +637,20 @@
     igual(Closet.acharLook(looks, { cima: "c", baixo: "b", calcado: "s" }).id, "2"); igual(Closet.acharLook(looks, { cima: "c", baixo: "b", calcado: null }).id, "1"); igual(Closet.acharLook(looks, { cima: "t", baixo: "b" }), null); igual(Closet.acharLook(looks, { cima: "c", baixo: null }), null);
   });
 
+  await teste("closet: prova virtual escolhe a foto de referência de cada peça e monta o pedido", () => {
+    const roupas = [{ id: "c1", nome: "Camisa vinho", cor: "Vinho", categoria: "camisa" }, { id: "c2", nome: "Camisa branca", categoria: "camisa", arquivo: "c2.png" },
+      { id: "b1", nome: "Calça grafite", cor: "Grafite", categoria: "calca" }, { id: "b2", nome: "Calça bege", categoria: "calca" }, { id: "s1", nome: "Tênis", categoria: "calcado" }];
+    const looks = [{ id: "L1", pecas: ["c1", "b2", "s1"], arquivo: "l1.webp" }, { id: "L2", pecas: ["c2", "b1"], arquivo: "l2.webp" }, { id: "L3", pecas: ["b2"], arquivo: "" }];
+    let p = Closet.montarProva({ cima: "c1", baixo: "b1", calcado: null }, roupas, looks);      // camisa do look 1 + calça do look 2
+    igual(p.refs, ["l1.webp", "l2.webp"]); afirmar(p.instrucao.includes("image 2") && p.instrucao.includes("image 3") && p.instrucao.includes("Camisa vinho (Vinho)"), "cita as imagens e as peças");
+    afirmar(p.instrucao.includes("bare"), "sem calçado: pés como na base");
+    p = Closet.montarProva({ cima: "c2", baixo: "b2", calcado: "s1" }, roupas, looks);          // foto da própria peça + look + mesmo look para o calçado
+    igual(p.refs, ["c2.png", "l1.webp"]); afirmar(p.instrucao.includes("image 2 shows this garment") && !p.instrucao.includes("bare"), "peça com foto própria");
+    igual(Closet.montarProva({ cima: null, baixo: null }, roupas, looks).erro, "Escolha uma camisa e uma calça para provar.");
+    afirmar(/foto/.test(Closet.montarProva({ cima: "c1", baixo: null }, roupas, []).erro), "sem nenhuma foto não dá para provar");
+    igual(Closet.chaveDaProva({ cima: "a", baixo: "b" }), "a|b|-");
+  });
+
   await teste("closet: acha o corpo da camisa fotografada com as mangas abertas", () => {
     const alt = Array.from({ length: 100 }, (_, i) => (i >= 30 && i < 70 ? 60 : 20));
     igual(Closet.colunasDoCorpo(alt, 100, 60), [30, 69]); igual(Closet.colunasDoCorpo(alt, 100, 120), null); igual(Closet.colunasDoCorpo(new Array(100).fill(60), 100, 60), null);

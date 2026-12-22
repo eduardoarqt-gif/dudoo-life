@@ -259,6 +259,10 @@
       return this.adicionar("uso_ia", { quando: this.agora(), origem: "iphone", funcao, modelo: String(modelo || ""), tokens_entrada: ent,
         tokens_cache: cache, tokens_saida: sai, custo_usd: Math.round(custo * 1e6) / 1e6, ferramentas: Array.from(new Set(ferramentas || [])).sort(), preco_estimado: !exato });
     },
+    registrarUsoImagem(funcao, modelo, custoUsd) {         // imagem gerada: custo fixo por imagem (a medição oficial é a do servidor)
+      return this.adicionar("uso_ia", { quando: this.agora(), origem: "iphone", funcao, modelo: String(modelo || ""), tokens_entrada: 0, tokens_cache: 0, tokens_saida: 0,
+        custo_usd: Math.round((+custoUsd || 0) * 1e6) / 1e6, ferramentas: [], preco_estimado: false });
+    },
     resumoUsoIA() {
       const mes = hojeISO().slice(0, 7), r = { custo: 0, chamadas: 0, hoje: 0, porFuncao: {}, porOrigem: {} };
       this.itens("uso_ia").forEach((i) => {

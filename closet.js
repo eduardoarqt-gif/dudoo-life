@@ -1,6 +1,7 @@
 // Closet (22/12/2026) — a vista principal do Guarda-roupa: cenário, peças penduradas, gavetas e o espelho com o look.
 // Um componente só para o iPhone (guarda_roupa.js) e o computador (closet_desktop.html, janela aberta pelo app). Ele não grava nada:
-// lê e age pelo `host` { base, dados(), foto(arq), usar(ids), salvarLook(pecas), editarPeca(id), novaPeca(), editarLook(id), organizar(), sair() }.
+// lê e age pelo `host` { base, dados(), foto(arq), usar(ids), salvarLook(pecas, fotoUrl), editarPeca(id), novaPeca(), editarLook(id), organizar(), sair(), provar(pedido) }.
+// `provar` é opcional: veste a pessoa com as peças escolhidas por IA (rota medida do servidor) e devolve a URL da imagem.
 // Cenário e peças neutras (pwa/img/closet) são desenhos próprios; a peça sem foto é pintada com a cor cadastrada.
 const Closet = (function () {
   const CIMA = ["camisa", "camiseta", "polo", "moletom", "casaco"], BAIXO = ["calca", "bermuda"];
@@ -42,6 +43,33 @@ const Closet = (function () {
     return b - a > w * 0.25 && (a > w * 0.06 || w - 1 - b > w * 0.06) ? [a, b] : null;
   }
 
+  // ---- prova virtual: combinação nova (ex.: calça de um look com a camisa de outro) vestida em você pela IA
+  const PAPEL = { cima: "TOP", baixo: "BOTTOM", calcado: "SHOES" };
+  const chaveDaProva = (s) => [s.cima, s.baixo, s.calcado].map((x) => x || "-").join("|");
+  // foto de referência de uma peça: a foto dela mesma ou a de um look seu em que ela aparece
+  function referenciaDaPeca(r, looks) {
+    if (r.arquivo) return { arq: r.arquivo, propria: true };
+    const l = looks.filter((k) => k.arquivo && (k.pecas || []).includes(r.id)).sort((a, b) => (a.pecas || []).length - (b.pecas || []).length)[0];
+    return l ? { arq: l.arquivo, propria: false } : null;
+  }
+  // { refs: [arquivos na ordem das imagens 2, 3…], instrucao } ou { erro }
+  function montarProva(sel, roupas, looks) {
+    const refs = [], linhas = [];
+    for (const s of ["cima", "baixo", "calcado"]) {
+      const r = sel[s] && roupas.find((i) => i.id === sel[s]); if (!r) continue;
+      const nome = String(r.nome || "garment") + (r.cor ? " (" + r.cor + ")" : ""), ref = referenciaDaPeca(r, looks);
+      if (!ref) { linhas.push("- " + PAPEL[s] + ": " + nome + " (no reference image: build it from this description)."); continue; }
+      let n = refs.indexOf(ref.arq); if (n < 0) { refs.push(ref.arq); n = refs.length - 1; }
+      linhas.push("- " + PAPEL[s] + ": " + nome + (ref.propria ? " — image " + (n + 2) + " shows this garment." : " — worn by the person in image " + (n + 2) + "; copy ONLY this item."));
+    }
+    if (!sel.cima && !sel.baixo) return { erro: "Escolha uma camisa e uma calça para provar." };
+    if (!refs.length) return { erro: "Essas peças não têm nenhuma foto para a IA copiar. Cadastre a foto de uma delas." };
+    const pes = sel.calcado ? "" : "\nShoes: leave the feet bare, exactly as in image 1.";
+    return { refs, instrucao: "Photorealistic virtual try-on edit. Image 1 is the person (base photo). KEEP EXACTLY his face, hair, beard, skin tone, body proportions, pose, framing and plain background from image 1. " +
+      "Dress him in the garments below. When a reference image shows a person wearing several items, copy ONLY the item named, never that person, pose, phone or background.\n" + linhas.join("\n") + pes +
+      "\nRespect the exact color, fabric, pattern and cut of every garment, with natural fit, folds and lighting consistent with image 1. No phone in his hands, no extra accessories, no text or watermark. Show the full body, same framing as image 1." };
+  }
+
   const CSS = `
 .closet{position:fixed;inset:0;z-index:19;background:#2a150c;overflow:hidden;color:#33251b;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;--papel:#fbf7f0;--serifa:"Didot","Bodoni 72","Playfair Display",Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .closet *{box-sizing:border-box}.closet button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;width:auto;min-width:0;touch-action:manipulation}
@@ -62,6 +90,9 @@ const Closet = (function () {
 @keyframes clSurge{from{opacity:0}}@keyframes clSobe{from{transform:translateY(100%)}}
 .closet .cl-chao{position:absolute;left:20%;right:16%;height:5%;top:90%;background:radial-gradient(closest-side,#2d150a99,#2d150a00)}
 .closet .cl-veste{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 .4cqw .6cqw #2d150a55)}.closet .cl-veste img{display:block;width:100%}.closet .cl-veste.bermuda img{clip-path:inset(0 0 52% 0)}
+.closet .cl-provar{position:absolute;z-index:41;left:39.75%;width:20.5%;top:85.2%;display:flex;justify-content:center}.closet .cl-provar button{min-height:40px;padding:0 18px;border-radius:99px;background:linear-gradient(#e2b872,#b98a45);color:#2d1a0c;font-size:clamp(11px,1.15cqw,15px);font-weight:600;box-shadow:0 4px 16px #0006}
+.closet .cl-provando{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:italic 400 22px var(--serifa);color:#fff;text-shadow:0 1px 10px #000;background:linear-gradient(110deg,#0000 30%,#ffffff40 50%,#0000 70%) 0 0/250% 100%,#0007;animation:clBrilha 1.6s linear infinite}
+@keyframes clBrilha{to{background-position:-150% 0,0 0}}
 .closet .cl-brilho{position:absolute;inset:0;background:linear-gradient(115deg,#fff0 30%,#ffffff1c 42%,#fff0 50%),linear-gradient(#ffd9a31c,#fff0 40%);pointer-events:none}
 .closet .cl-pilula{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;min-height:44px;padding:0 20px;border-radius:99px;background:#fbf7f0e6;font-size:14px;box-shadow:0 4px 18px #0004}
 .closet .cl-todas{left:20px}.closet .cl-meu{right:20px}
@@ -75,10 +106,11 @@ const Closet = (function () {
 .closet .cl-grade img{height:130px;max-width:100%;object-fit:contain;display:block;margin:0 auto 8px}.closet .cl-grade b{display:block;font:400 16px var(--serifa);overflow:hidden;text-overflow:ellipsis}
 .closet .cl-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.closet .cl-acoes button{flex:1 1 140px;min-height:46px;border-radius:12px;background:#33251b;color:#fbf7f0;font-size:15px}.closet .cl-acoes button.leve{background:#e4d8c6;color:#33251b}
 .closet .cl-aviso{position:absolute;z-index:90;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#33251bf0;color:#fbf7f0;padding:10px 18px;border-radius:99px;font-size:14px;white-space:nowrap}
-@media(max-width:700px){.closet .cl-look{bottom:calc(76px + env(safe-area-inset-bottom))}.closet .cl-look em{font-size:25px;min-width:190px}}
+@media(max-width:700px){.closet .cl-provar{top:calc(100cqh - 176px - env(safe-area-inset-bottom))}.closet .cl-look{bottom:calc(76px + env(safe-area-inset-bottom))}.closet .cl-look em{font-size:25px;min-width:190px}}
 @media(prefers-reduced-motion:reduce){.closet *{transition:none!important;animation:none!important}}`;
 
-  let host = null, raiz = null, sel = { cima: null, baixo: null, calcado: null }, pag = { cima: 0, baixo: 0 }, perto = false, lookAtual = null, vez = 0, tempoAviso = 0, folhaAberta = null, marca = "";
+  const provas = new Map();                                                  // prova pronta por combinação (a mesma combinação não gasta de novo)
+  let provando = "", host = null, raiz = null, sel = { cima: null, baixo: null, calcado: null }, pag = { cima: 0, baixo: 0 }, perto = false, lookAtual = null, vez = 0, tempoAviso = 0, folhaAberta = null, marca = "";
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const q = (s) => raiz.querySelector(s);
   const dados = () => { const d = host.dados(); return { roupas: d.roupas || [], looks: d.looks || [] }; };
@@ -149,7 +181,7 @@ const Closet = (function () {
     raiz = document.createElement("div"); raiz.className = "closet";
     raiz.innerHTML = `<div class="cl-janela"><div class="cl-cena" style="background-image:url('${host.base}cena.webp')"><button class="cl-espelho" data-cl="zoom" aria-label="Espelho: aproximar ou afastar" title="Aproximar ou afastar o espelho"></button><div class="cl-pecas"></div>
       ${GAVETAS.map(([k, n, x]) => `<button class="cl-gaveta" data-cl="gaveta" data-k="${k}" style="left:${x}%" aria-label="Abrir a gaveta ${n}" title="Abrir a gaveta ${n}"><span>${n.toUpperCase()}</span></button>`).join("")}
-      <button class="cl-etq" data-cl="ver-peca" title="Abrir o cadastro desta peça" hidden></button></div></div>
+      <button class="cl-etq" data-cl="ver-peca" title="Abrir o cadastro desta peça" hidden></button><div class="cl-provar" hidden><button data-cl="provar" title="A IA veste você com estas peças (cerca de US$ 0,07 por prova)">✦ Vestir em mim</button></div></div></div>
       <div class="cl-topo"><button class="cl-sair" data-cl="sair" title="Voltar">${host.sair ? "‹ " : ""}Closet</button><button data-cl="organizar" title="Lista de peças, looks, provador e malas">Organizar</button></div>
       <button class="cl-pilula cl-todas" data-cl="todas" title="Ver todas as peças">Todas as peças</button><button class="cl-pilula cl-meu" data-cl="meu" title="Peças do look, registrar uso e salvar">Meu look</button>
       <div class="cl-look"><button data-cl="ant" aria-label="Look anterior" title="Look anterior">‹</button><em aria-live="polite"></em><button data-cl="prox" aria-label="Próximo look" title="Próximo look">›</button></div>`;
@@ -205,16 +237,20 @@ const Closet = (function () {
     const eu = ++vez, igual = (l) => JSON.stringify(selecaoDoLook(l, roupas)) === JSON.stringify(sel), look = looks.find((l) => l.id === lookAtual && igual(l)) || acharLook(looks, sel);
     lookAtual = look ? look.id : null; q(".cl-look em").textContent = look ? look.nome : sel.cima || sel.baixo ? "Look novo" : "Escolha uma peça";
     let url = null;
+    const chave = chaveDaProva(sel), combinacaoNova = !look && !!(sel.cima && sel.baixo), pronta = combinacaoNova && provas.get(chave);
     if (look && look.arquivo) { try { url = await host.foto(look.arquivo); if (url) await carregar(url); } catch (x) { url = null; } }
-    if (eu !== vez || !raiz) return;                                           // o usuário já trocou de look enquanto a foto chegava
+    if (eu !== vez || !raiz) return;
+    q(".cl-provar").hidden = !(host.provar && combinacaoNova && !pronta && !provando);                                           // o usuário já trocou de look enquanto a foto chegava
     const e = q(".cl-espelho"), chao = document.createElement("i"), brilho = document.createElement("i"); chao.className = "cl-chao"; brilho.className = "cl-brilho"; e.textContent = ""; e.append(chao);
-    if (url) { const im = new Image(); im.src = url; im.alt = "Você com o look " + look.nome; im.className = "cl-eu" + (/\.jpe?g$/i.test(look.arquivo) ? " cheia" : ""); e.append(im); }
+    if (pronta) { const im = new Image(); im.src = pronta; im.alt = "Você com esta combinação"; im.className = "cl-eu cheia"; e.append(im); q(".cl-look em").textContent = "Prova nova"; }
+    else if (url) { const im = new Image(); im.src = url; im.alt = "Você com o look " + look.nome; im.className = "cl-eu" + (/\.jpe?g$/i.test(look.arquivo) ? " cheia" : ""); e.append(im); }
     else for (const s of ["calcado", "baixo", "cima"]) {                       // sem foto do look: as próprias peças, na posição do corpo
       const r = roupas.find((i) => i.id === sel[s]); if (!r) continue;
       const d = document.createElement("div"), im = new Image(); im.alt = r.nome; d.className = "cl-veste" + (r.categoria === "bermuda" ? " bermuda" : "");
       d.style.cssText = s === "cima" ? "width:62%;top:9%" : s === "baixo" ? "width:46%;top:35%" : "width:34%;bottom:4%"; d.append(im); por(im, r); e.append(d);
     }
     e.append(brilho);
+    if (provando && provando === chave) { const v = document.createElement("div"); v.className = "cl-provando"; v.textContent = "Provando…"; e.append(v); }
     const lista = listaLooks(looks), i = look ? lista.findIndex((l) => l.id === look.id) : -1;                     // deixa os vizinhos prontos: a seta troca na hora
     if (i >= 0) [i + 1, i - 1].forEach((k) => { const v = lista[(k + lista.length) % lista.length]; if (v && v.arquivo) Promise.resolve(host.foto(v.arquivo)).then((u) => u && carregar(u)).catch(() => {}); });
   }
@@ -254,7 +290,7 @@ const Closet = (function () {
   function abrirTodas() { folhaAberta = abrirTodas; const { roupas } = dados(); folha("Todas as peças", ["cima", "baixo", "calcado", "gaveta"].flatMap((s) => doSlot(roupas, s)).map(cartao("escolher")), "Nenhuma peça ainda.", NOVA); }
   function abrirMeu() {
     folhaAberta = abrirMeu; const { roupas, looks } = dados(), look = looks.find((l) => l.id === lookAtual), ps = Object.values(sel).map((id) => roupas.find((r) => r.id === id)).filter(Boolean);
-    folha(look ? look.nome : "Look novo", ps.map(cartao("ver-peca")), "Toque numa peça do closet para começar.", ps.length ? `<button data-cl="usar">Usei hoje</button>${look ? '<button class="leve" data-cl="editar-look">Editar look e foto</button>' : '<button class="leve" data-cl="salvar">Salvar look</button>'}` : "");
+    folha(look ? look.nome : "Look novo", ps.map(cartao("ver-peca")), "Toque numa peça do closet para começar.", ps.length ? `<button data-cl="usar">Usei hoje</button>${look ? '<button class="leve" data-cl="editar-look">Editar look e foto</button>' : '<button class="leve" data-cl="salvar">' + (provas.has(chaveDaProva(sel)) ? "Salvar look com esta foto" : "Salvar look") + '</button>'}` : "");
   }
   function fotoDoLook(l, im) { if (!l.arquivo) { im.remove(); return; } Promise.resolve(host.foto(l.arquivo)).then((u) => { if (u) im.src = u; else im.remove(); }).catch(() => im.remove()); }
   function abrirGaveta(k) {
@@ -262,6 +298,15 @@ const Closet = (function () {
     if (k === "looks") { folha("Looks", listaLooks(looks).map((l) => ({ acao: "abrir-look", id: l.id, t: l.nome, s: "", sel: l.id === lookAtual, img: (im) => fotoDoLook(l, im) })), "Nenhum look salvo ainda."); return; }
     const lista = k === "sapatos" ? doSlot(roupas, "calcado") : k === "favoritos" ? roupas.filter((r) => r.favorito) : doSlot(roupas, "gaveta");
     folha(GAVETAS.find((g) => g[0] === k)[1], lista.map(cartao("escolher")), k === "favoritos" ? "Marque uma peça como favorita e ela aparece aqui." : "Gaveta vazia.", k === "favoritos" ? "" : NOVA);
+  }
+  async function provar() {
+    if (!host.provar || provando) return;
+    const { roupas, looks } = dados(), pedido = montarProva(sel, roupas, looks), chave = chaveDaProva(sel);
+    if (pedido.erro) { avisar(pedido.erro); return; }
+    provando = chave; espelho(roupas, looks);
+    try { provas.set(chave, await host.provar(pedido)); }
+    catch (e) { avisar((e && e.message) || "Não consegui provar agora."); }
+    provando = ""; if (raiz) { const d = dados(); espelho(d.roupas, d.looks); }
   }
   const idsDoLook = () => { const { looks } = dados(), l = looks.find((i) => i.id === lookAtual); return l ? l.pecas.slice() : Object.values(sel).filter(Boolean); };
   function clique(ev) {
@@ -279,7 +324,8 @@ const Closet = (function () {
       case "gaveta": abrirGaveta(d.k); break;
       case "abrir-look": { const { roupas, looks } = dados(), l = looks.find((i) => i.id === d.id); fecharFolha(); if (l) { usarLook(l, roupas); pintarTudo(); centro(); } break; }
       case "usar": fecharFolha(); Promise.resolve(host.usar(idsDoLook())).then(() => { atualizar(); avisar("Uso de hoje registrado"); }).catch(() => avisar("Não consegui registrar")); break;
-      case "salvar": fecharFolha(); host.salvarLook(idsDoLook()); break;
+      case "salvar": fecharFolha(); host.salvarLook(idsDoLook(), provas.get(chaveDaProva(sel)) || null); break;
+      case "provar": provar(); break;
       case "editar-look": fecharFolha(); if (lookAtual) host.editarLook(lookAtual); break;
       case "nova": fecharFolha(); host.novaPeca(); break;
       case "fechar": fecharFolha(); break;
@@ -292,5 +338,5 @@ const Closet = (function () {
     if (e.key === "Escape") { if (folhaAberta) fecharFolha(); else zoom(false); } else if (!folhaAberta && e.key === "ArrowLeft") andar(-1); else if (!folhaAberta && e.key === "ArrowRight") andar(1);
   }
 
-  return { montar, atualizar, desmontar, aberto: () => !!raiz, corHex, desenho, pagina, acharLook, selecaoDoLook, colunasDoCorpo, slot };
+  return { montarProva, chaveDaProva, montar, atualizar, desmontar, aberto: () => !!raiz, corHex, desenho, pagina, acharLook, selecaoDoLook, colunasDoCorpo, slot };
 })();
