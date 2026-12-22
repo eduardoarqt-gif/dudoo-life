@@ -248,13 +248,14 @@ const GuardaRoupa = (function () {
     try { Dados.registrarUsoImagem("prova_virtual", MODELO_PROVA, j.custo_usd || 0.07); } catch (e) {}
     return "data:" + j.mime + ";base64," + j.base64;
   }
-  // provas prontas ficam neste aparelho (não sincronizam): a mesma combinação não é paga de novo
-  const CHAVE_PROVAS = "dudolife.provas";
-  const lerProvas = () => { try { return JSON.parse(localStorage.getItem(CHAVE_PROVAS) || "{}"); } catch (e) { return {}; } };
+  // provas prontas: registro em `provas` (sincroniza com o computador) + imagem na nuvem; a mesma combinação não é paga de novo
+  const lerProvas = () => { const mapa = {}; Dados.itens("provas").forEach((p) => { if (p.chave && p.arquivo) mapa[p.chave] = p.arquivo; }); return mapa; };
   async function guardarProva(chave, url) {
-    const nome = "prova_" + String(chave).replace(/[^a-z0-9]+/gi, "_") + ".jpg", blob = await (await fetch(url)).blob();
-    await FotosDB.put(nome, blob);
-    const mapa = lerProvas(); mapa[chave] = nome; try { localStorage.setItem(CHAVE_PROVAS, JSON.stringify(mapa)); } catch (e) {}
+    const nome = "prova_" + String(chave).replace(/[^a-z0-9]+/gi, "_") + "_" + Date.now() + ".jpg", blob = await (await fetch(url)).blob();
+    await FotosDB.put(nome, blob); gravarPend(lerPend().concat(nome));
+    const antiga = Dados.itens("provas").find((p) => p.chave === chave);
+    if (antiga) Dados.atualizar("provas", antiga.id, { arquivo: nome }); else Dados.adicionar("provas", { chave, arquivo: nome });
+    x.sincronizar("provas"); enviarPendentes();
   }
   const HOST = { base: "img/closet/", provar: provarNaIA, guardarProva, dados: () => ({ roupas: Dados.itens("roupas"), looks: Dados.itens("looks"), provas: lerProvas() }), foto: urlDaFoto,
     usar: (ids) => registrarUso(ids, "Registrei o uso do look."), salvarLook: (pecas, foto) => formLook(null, pecas, foto), editarLook: (id) => formLook(Dados.itens("looks").find((l) => l.id === id)),
