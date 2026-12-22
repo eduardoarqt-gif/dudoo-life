@@ -197,6 +197,7 @@ const GuardaRoupa = (function () {
   const urls = new Map();                                                      // arquivo -> object URL (não recria a cada desenho)
   async function hidratar() {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
+    cuidarDoCloset();
     pintarProvador();
     for (const img of document.querySelectorAll("img[data-roupa]")) {
       const arq = img.dataset.roupa; if (!arq) continue;
@@ -221,6 +222,19 @@ const GuardaRoupa = (function () {
     const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
     if (img) imgs.set(arq, img);
     return img;
+  }
+
+  // ---- closet (closet.js): tela cheia por cima da aba; aparece e some junto com ela
+  const urlDaFoto = async (arq) => { const i = await imagemDaFoto(arq); return i ? i.src : null; };
+  const HOST = { base: "img/closet/", dados: () => ({ roupas: Dados.itens("roupas"), looks: Dados.itens("looks") }), foto: urlDaFoto,
+    usar: (ids) => registrarUso(ids, "Registrei o uso do look."), salvarLook: (pecas) => formLook(null, pecas), editarLook: (id) => formLook(Dados.itens("looks").find((l) => l.id === id)),
+    editarPeca: (id) => { formPeca(Dados.itens("roupas").find((r) => r.id === id)); hidratar(); }, novaPeca: () => formPeca(null), organizar: () => { aba = "pecas"; x.desenhar(); },
+    sair: () => { const b = document.querySelector('#app [data-acao="sub"][data-s="menu"]'); if (b) b.click(); } };
+  function cuidarDoCloset() {
+    if (typeof Closet === "undefined") return;
+    if (!document.getElementById("grCloset")) { Closet.desmontar(); return; }
+    if (Closet.aberto()) { Closet.atualizar(); return; }
+    const f = document.getElementById("folha"); Closet.montar(HOST, f && f.parentNode, f);
   }
 
   // ------------------------------------------------------------------ recorte no canvas
@@ -255,7 +269,7 @@ const GuardaRoupa = (function () {
   // ------------------------------------------------------------------ telas
   let x = null;
   const iniciar = (ctx) => { x = ctx; };
-  let aba = "pecas", filtroCat = "tudo", filtroOca = "tudo", busca = "", desfazer = null;
+  let aba = "closet", filtroCat = "tudo", filtroOca = "tudo", busca = "", desfazer = null;
   const prov = { oca: "casual", sel: { cima: null, baixo: null, calcado: null }, sug: 0, motivo: "", sugerido: false, pintando: 0 };
   let malaAberta = null;
   let foto = null;                                                              // { fonte, previa, tol, sem, aviso } da peça sendo cadastrada
@@ -272,7 +286,7 @@ const GuardaRoupa = (function () {
     const melhor = melhorCustoPorUso(roupas);
     const resumo = `<p class="peq">${roupas.length} peça(s) · ${looks.length} look(s)${melhor ? ` · melhor custo por uso: ${x.esc(melhor.peca.nome)} (${reais(melhor.custo)})` : ""}</p>`;
     const barra = desfazer ? `<div class="gr-desfazer"><span>${x.esc(desfazer.texto)}</span><button class="link" data-acao="gr-desfazer">Desfazer</button></div>` : "";
-    return `${x.voltar}<h1>Guarda-roupa</h1>${resumo}<div class="chips">${x.chipsDe([["pecas", "Peças"], ["looks", "Looks"], ["provador", "Provador"], ["mala", "Mala"]], aba, "gr-aba")}</div>${barra}${aba === "looks" ? corpoLooks(roupas, looks) : aba === "provador" ? corpoProvador(roupas) : aba === "mala" ? corpoMala(roupas) : corpoPecas(roupas)}`;
+    return `${x.voltar}<h1>Guarda-roupa</h1>${resumo}<div class="chips">${x.chipsDe([["closet", "Closet"], ["pecas", "Peças"], ["looks", "Looks"], ["provador", "Provador"], ["mala", "Mala"]], aba, "gr-aba")}</div>${barra}${aba === "closet" ? '<div id="grCloset"></div>' : aba === "looks" ? corpoLooks(roupas, looks) : aba === "provador" ? corpoProvador(roupas) : aba === "mala" ? corpoMala(roupas) : corpoPecas(roupas)}`;
   }
 
   function corpoPecas(roupas) {
@@ -411,23 +425,37 @@ const GuardaRoupa = (function () {
   }
 
   // ---- looks
-  function formLook(l) {
-    const roupas = Dados.itens("roupas").sort(ordemPecas), marcadas = new Set(l ? l.pecas : []);
+  let fotoLook = null;                                                          // foto escolhida no formulário do look (Blob)
+  function formLook(l, escolhidas) {
+    fotoLook = null;
+    const roupas = Dados.itens("roupas").sort(ordemPecas), marcadas = new Set(l ? l.pecas : escolhidas || []);
     const grade = roupas.map((r) => `<label class="gr-pick">${miniatura(r, "peq")}<input type="checkbox" name="lkPeca" value="${r.id}" ${marcadas.has(r.id) ? "checked" : ""}><span>${x.esc(r.nome)}</span></label>`).join("");
     x.abrirFolha(`<h2>${l ? "Editar look" : "Novo look"}</h2>${campo("lNome", "Nome do look", l && l.nome)}
       <p class="peq">Marque as peças:</p>${grade ? `<div class="gr-grade tres">${grade}</div>` : '<p class="vazio">Cadastre peças primeiro.</p>'}
+      <label>Foto usando este look (aparece no espelho)<input id="lFoto" type="file" accept="image/*"></label><p id="lFotoAviso" class="peq">${l && l.arquivo ? "Já tem foto. Escolha outra para trocar." : "Opcional: uma selfie de corpo inteiro no espelho."}</p>
       <label>Notas<textarea id="lNotas" rows="2">${x.esc(l ? l.notas : "")}</textarea></label>
       <p id="fErro" class="erro"></p>
       <div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="gr-salvar-look" data-id="${l ? l.id : ""}">Salvar</button></div>
       ${l ? `<button class="link perigo" data-acao="gr-excluir-look" data-id="${l.id}">Excluir</button>` : ""}`);
     hidratar();
+    x.$("#lFoto").addEventListener("change", async (ev) => {
+      const arq = ev.target.files && ev.target.files[0], avisar = (m) => { const a = x.$("#lFotoAviso"); if (a) a.textContent = m; }; if (!arq) return; avisar("Preparando a foto…");
+      try { const img = await carregarImagem(arq); fotoLook = await paraBlob(reduzirPara(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 1600), "image/jpeg", 0.86); avisar("Foto pronta."); }
+      catch (e) { fotoLook = null; avisar("Não consegui ler essa imagem."); }
+    });
   }
-  function salvarLook(id) {
+  async function salvarLook(id) {
     const nome = x.$("#lNome").value.trim().replace(/\s+/g, " "); if (!nome) { x.$("#fErro").textContent = "Dê um nome ao look."; return false; }
     const pecas = [...document.querySelectorAll("input[name=lkPeca]:checked")].map((e) => e.value);
     if (!pecas.length) { x.$("#fErro").textContent = "Marque pelo menos uma peça."; return false; }
     const campos = { nome, pecas, notas: x.$("#lNotas").value.trim() };
-    if (id) Dados.atualizar("looks", id, campos); else Dados.adicionar("looks", campos);
+    const lid = id || Dados.uid();
+    if (fotoLook) {                                                            // nome novo a cada troca: a foto antiga em cache não aparece no lugar
+      const arquivo = `look_${lid}_${Date.now()}.jpg`;
+      try { await FotosDB.put(arquivo, fotoLook); } catch (e) { x.$("#fErro").textContent = "Não consegui guardar a foto neste aparelho."; return false; }
+      campos.arquivo = arquivo; gravarPend(lerPend().concat(arquivo)); fotoLook = null;
+    }
+    if (id) Dados.atualizar("looks", id, campos); else Dados.adicionar("looks", Object.assign({ id: lid }, campos));
     return true;
   }
 
@@ -600,7 +628,7 @@ const GuardaRoupa = (function () {
       case "gr-desfazer": desfazerUso(); return true;
       case "gr-novo-look": formLook(null); return true;
       case "gr-editar-look": formLook(Dados.itens("looks").find((l) => l.id === d.id)); return true;
-      case "gr-salvar-look": if (salvarLook(d.id)) { x.fecharFolha(); x.desenhar(); x.sincronizar("looks"); } return true;
+      case "gr-salvar-look": salvarLook(d.id).then((ok) => { if (ok) { x.fecharFolha(); x.desenhar(); x.sincronizar("looks"); enviarPendentes(); } }); return true;
       case "gr-excluir-look": if (confirm("Excluir este look?")) { Dados.remover("looks", d.id); x.fecharFolha(); x.desenhar(); x.sincronizar("looks"); } return true;
     }
     return false;
@@ -610,7 +638,7 @@ const GuardaRoupa = (function () {
     const m = malaAberta && Dados.itens("malas").find((i) => i.id === malaAberta);
     if (m && (m.extras || []).some((t) => !t)) { Dados.atualizar("malas", m.id, { extras: m.extras.filter(Boolean) }); if (x) x.sincronizar("malas"); }
   }
-  const fechar = () => { limparExtrasVazios(); aba = "pecas"; desfazer = null; foto = null; malaAberta = null; };
+  const fechar = () => { limparExtrasVazios(); aba = "closet"; desfazer = null; foto = null; malaAberta = null; };
 
   return { iniciar, tela, acao, fechar, hidratar, enviarPendentes, TELAS, CATEGORIAS, OCASIOES, encaixe, sugerirLook, sugerirMala, slotDe, custoPorUso, reais, numeroBR, medianaBorda, recortarPixels, suavizarAlfa, fracaoTransparente, recorteValido, caixaDoAlfa, melhorCustoPorUso };
 })();

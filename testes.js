@@ -626,6 +626,22 @@
     igual(GuardaRoupa.sugerirLook([R("a", "camiseta", "Azul", {}), R("b", "calca", "Azul", {}), R("c", "calca", "Preta", {})], "casual", [], "2026-10-18").baixo.id, "c");
   });
 
+  await teste("closet: cor, desenho, páginas e look das peças escolhidas", () => {
+    igual(Closet.corHex("Azul-marinho"), Closet.corHex("marinho")); afirmar(Closet.corHex("Azul") !== Closet.corHex("Azul-marinho"), "marinho não é azul comum");
+    afirmar(Closet.corHex("Verde-escuro") !== Closet.corHex("Verde"), "verde-escuro tem cor própria"); afirmar(/^#[0-9a-f]{6}$/.test(Closet.corHex("furta-cor")), "cor desconhecida tem padrão");
+    igual([["Jeans preto", "calca"], ["Calça", "calca"], ["Tênis branco", "calcado"], ["Mocassim", "calcado"], ["Bota", "calcado"], ["Suéter", "moletom"], ["Polo", "polo"]].map(([nome, categoria]) => Closet.desenho({ nome, categoria })), ["jeans", "calca", "tenis", "sapato", "bota", "tricot", "camiseta"]);
+    const l = [1, 2, 3, 4, 5, 6, 7]; igual(Closet.pagina(l, 0, 6).itens.length, 6); igual(Closet.pagina(l, 1, 6).itens, [2, 3, 4, 5, 6, 7]); igual(Closet.pagina(l, 2, 6).pag, 0); igual(Closet.pagina(l, -1, 6).pag, 1); igual(Closet.pagina([], 0, 6).total, 1);
+    const roupas = [{ id: "c", categoria: "camisa" }, { id: "t", categoria: "camiseta" }, { id: "j", categoria: "casaco" }, { id: "b", categoria: "calca" }, { id: "s", categoria: "calcado" }];
+    igual(Closet.selecaoDoLook({ pecas: ["t", "j", "b", "s"] }, roupas), { cima: "j", baixo: "b", calcado: "s" });
+    const looks = [{ id: "1", pecas: ["c", "b"] }, { id: "2", pecas: ["c", "b", "s"] }];
+    igual(Closet.acharLook(looks, { cima: "c", baixo: "b", calcado: "s" }).id, "2"); igual(Closet.acharLook(looks, { cima: "c", baixo: "b", calcado: null }).id, "1"); igual(Closet.acharLook(looks, { cima: "t", baixo: "b" }), null); igual(Closet.acharLook(looks, { cima: "c", baixo: null }), null);
+  });
+
+  await teste("closet: acha o corpo da camisa fotografada com as mangas abertas", () => {
+    const alt = Array.from({ length: 100 }, (_, i) => (i >= 30 && i < 70 ? 60 : 20));
+    igual(Closet.colunasDoCorpo(alt, 100, 60), [30, 69]); igual(Closet.colunasDoCorpo(alt, 100, 120), null); igual(Closet.colunasDoCorpo(new Array(100).fill(60), 100, 60), null);
+  });
+
   await teste("guarda-roupa: sugerir mala por dias e clima", () => {
     const roupas = [];
     for (let i = 0; i < 10; i++) roupas.push({ id: "t" + i, categoria: "camiseta", usos: i }, { id: "k" + i, categoria: "calca", usos: i }, { id: "s" + i, categoria: "calcado", usos: i });
