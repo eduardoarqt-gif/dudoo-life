@@ -147,7 +147,7 @@ const Treino = (function () {
       return m ? `<div class="tr-serie m"><span class="tr-n">${n + 1}</span><span class="tr-cs">${campos}</span>${rm}</div>`
         : `<div class="tr-serie ${s.feita ? "ok" : ""} ${rpe ? "rp" : ""}"><span class="tr-n">${n + 1}</span><span class="tr-ant">${esc(rotuloSerie(e, a))}</span><span class="tr-cs">${campos}${rp}</span><button class="tr-ok" data-acao="tr-ok" data-e="${i}" data-s="${n}" title="Marca a série como feita e inicia o intervalo">✓</button>${rm}</div>`;
     }).join("");
-    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-rm-ex" data-e="${i}">Remover exercício</button></div>` : "";
+    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="-1" title="Faz este exercício vir antes"${i ? "" : " disabled"}>↑ Subir</button><button class="btn" data-acao="tr-mover" data-e="${i}" data-d="1" title="Faz este exercício vir depois"${i < ativo.exercicios.length - 1 ? "" : " disabled"}>↓ Descer</button><button class="btn" data-acao="tr-rm-ex" data-e="${i}">Remover exercício</button></div>` : "";
     const feito = !m && e.series.every((s) => s.feita), eAtual = !m && i === cur;
     const cabLinha = m ? `<div class="tr-serie m tr-cab"><span>SÉRIE</span><span class="tr-cs">${cab}</span><span></span></div>` : `<div class="tr-serie ${rpe ? "rp" : ""} tr-cab"><span>SÉRIE</span><span>ANTERIOR</span><span class="tr-cs">${cab}${rpe ? "<span>RPE</span>" : ""}</span><span>✓</span><span></span></div>`;
     return `<div class="tr-ex ${feito ? "feito" : ""} ${eAtual ? "atual" : ""}"><div class="tr-ex-cab"><span class="tr-ord">${feito ? "✓" : i + 1}</span><b>${esc(e.nome)}</b><button class="tr-mais" data-acao="tr-menu" data-e="${i}" aria-label="Mais opções">⋮</button></div>${menu}
@@ -258,6 +258,11 @@ const Treino = (function () {
         const el = document.querySelector(".tr-ex.atual"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); return true;
       }
       case "tr-add-serie": { const e = atual(d), u = e.series[e.series.length - 1] || {}; e.series.push(Object.assign(vazia(), { kg: u.kg ?? null, reps: u.reps ?? null, tempo_s: u.tempo_s ?? null, plan: u.plan || null })); guardar(); desenhar(); return true; }
+      case "tr-mover": {
+        const de = Number(d.e), para = de + Number(d.d); if (para < 0 || para >= ativo.exercicios.length) return true;
+        ativo.exercicios.splice(para, 0, ativo.exercicios.splice(de, 1)[0]); menuEx = para; fechando = -1; guardar(); desenhar();      // o menu acompanha: dá para tocar de novo
+        const el = document.querySelectorAll("#folha .tr-ex")[para]; if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" }); return true;
+      }
       case "tr-menu": menuEx = menuEx === Number(d.e) ? -1 : Number(d.e); desenhar(); return true;
       case "tr-rm-serie": { const e = atual(d); if (e.series.length > 1) e.series.splice(Number(d.s), 1); menuEx = -1; guardar(); desenhar(); return true; }
       case "tr-rm-ex": if (confirm("Remover este exercício do treino?")) { ativo.exercicios.splice(Number(d.e), 1); menuEx = -1; guardar(); desenhar(); } return true;
