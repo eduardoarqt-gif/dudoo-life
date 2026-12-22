@@ -132,22 +132,24 @@ const Treino = (function () {
     return `<div class="bloco tr-fecha"><div class="duas">${comPeso ? `<label>Peso feito (kg)<input id="fcKg" inputmode="decimal" value="${txt(p.kg)}"></label>` : "<span></span>"}<label>Séries feitas<input id="fcN" inputmode="numeric" value="${p.n}"></label></div>
       <div class="duas"><button class="btn" data-acao="tr-fechar-cancelar">Cancelar</button><button class="btn p" data-acao="tr-fechar-ok" data-e="${i}">Confirmar</button></div></div>`;
   }
+  const LIXEIRA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg>';
   function blocoEx(e, i, cur) {
     const m = !!ativo.modelo, ant = m ? [] : anterior(e), t = e.tipo, rpe = !m && ajustes().usar_rpe && t !== "tempo";
     const cab = t === "tempo" ? '<span>TEMPO</span>' : t === "reps" ? '<span>REPS</span>' : '<span>KG</span><span>REPS</span>';
     const linhas = (e.series || []).map((s, n) => {
+      const rm = e.series.length > 1 ? `<button class="tr-rm" data-acao="tr-rm-serie" data-e="${i}" data-s="${n}" aria-label="Excluir a série ${n + 1}" title="Excluir esta série">${LIXEIRA}</button>` : "<span></span>";
       const a = ant[n] || null, pl = s.plan || {};
       const pk = pl.kg != null ? txt(pl.kg) : a && a.kg != null ? txt(a.kg) : "", pr = pl.reps != null ? String(pl.reps) : a && a.reps != null ? String(a.reps) : "", pt = pl.tempo_s != null ? mmss(pl.tempo_s) : a && a.tempo_s != null ? mmss(a.tempo_s) : "";
       const campos = t === "tempo" ? `<input class="tr-in" data-e="${i}" data-s="${n}" data-c="tempo_s" inputmode="numeric" placeholder="${pt || "00:00"}" value="${s.tempo_s != null ? mmss(s.tempo_s) : ""}">`
         : t === "reps" ? `<input class="tr-in" data-e="${i}" data-s="${n}" data-c="reps" inputmode="numeric" placeholder="${pr}" value="${s.reps ?? ""}">`
         : `<input class="tr-in" data-e="${i}" data-s="${n}" data-c="kg" inputmode="decimal" placeholder="${pk}" value="${txt(s.kg)}"><input class="tr-in" data-e="${i}" data-s="${n}" data-c="reps" inputmode="numeric" placeholder="${pr}" value="${s.reps ?? ""}">`;
       const rp = rpe ? `<input class="tr-in tr-rpe" data-e="${i}" data-s="${n}" data-c="rpe" inputmode="decimal" placeholder="rpe" value="${txt(s.rpe)}" title="RPE (esforço de 6 a 10): opcional">` : "";
-      return m ? `<div class="tr-serie m"><span class="tr-n">${n + 1}</span><span class="tr-cs">${campos}</span></div>`
-        : `<div class="tr-serie ${s.feita ? "ok" : ""} ${rpe ? "rp" : ""}"><span class="tr-n">${n + 1}</span><span class="tr-ant">${esc(rotuloSerie(e, a))}</span><span class="tr-cs">${campos}${rp}</span><button class="tr-ok" data-acao="tr-ok" data-e="${i}" data-s="${n}" title="Marca a série como feita e inicia o intervalo">✓</button></div>`;
+      return m ? `<div class="tr-serie m"><span class="tr-n">${n + 1}</span><span class="tr-cs">${campos}</span>${rm}</div>`
+        : `<div class="tr-serie ${s.feita ? "ok" : ""} ${rpe ? "rp" : ""}"><span class="tr-n">${n + 1}</span><span class="tr-ant">${esc(rotuloSerie(e, a))}</span><span class="tr-cs">${campos}${rp}</span><button class="tr-ok" data-acao="tr-ok" data-e="${i}" data-s="${n}" title="Marca a série como feita e inicia o intervalo">✓</button>${rm}</div>`;
     }).join("");
-    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-rm-serie" data-e="${i}">Remover última série</button><button class="btn" data-acao="tr-rm-ex" data-e="${i}">Remover exercício</button></div>` : "";
+    const menu = menuEx === i ? `<div class="tr-menu"><button class="btn" data-acao="tr-rm-ex" data-e="${i}">Remover exercício</button></div>` : "";
     const feito = !m && e.series.every((s) => s.feita), eAtual = !m && i === cur;
-    const cabLinha = m ? `<div class="tr-serie m tr-cab"><span>SÉRIE</span><span class="tr-cs">${cab}</span></div>` : `<div class="tr-serie ${rpe ? "rp" : ""} tr-cab"><span>SÉRIE</span><span>ANTERIOR</span><span class="tr-cs">${cab}${rpe ? "<span>RPE</span>" : ""}</span><span>✓</span></div>`;
+    const cabLinha = m ? `<div class="tr-serie m tr-cab"><span>SÉRIE</span><span class="tr-cs">${cab}</span><span></span></div>` : `<div class="tr-serie ${rpe ? "rp" : ""} tr-cab"><span>SÉRIE</span><span>ANTERIOR</span><span class="tr-cs">${cab}${rpe ? "<span>RPE</span>" : ""}</span><span>✓</span><span></span></div>`;
     return `<div class="tr-ex ${feito ? "feito" : ""} ${eAtual ? "atual" : ""}"><div class="tr-ex-cab"><span class="tr-ord">${feito ? "✓" : i + 1}</span><b>${esc(e.nome)}</b><button class="tr-mais" data-acao="tr-menu" data-e="${i}" aria-label="Mais opções">⋮</button></div>${menu}
       <div class="tr-chips"><button class="chip" data-acao="tr-descanso" data-e="${i}" title="Intervalo deste exercício (vazio = padrão do app)">⏱ Intervalo: ${dur(descansoDe(e))}</button>${m ? "" : `<button class="chip" data-acao="tr-nota" data-e="${i}" title="Anotação deste exercício">✎ Nota</button>`}</div>
       ${!m && e.mostrarNota ? `<textarea class="tr-nota" data-e="${i}" rows="2" placeholder="Anotação do exercício">${esc(e.nota || "")}</textarea>` : ""}
@@ -255,9 +257,9 @@ const Treino = (function () {
         fechando = -1; ativo.descanso = { fim: Date.now() + descansoDe(e) * 1000, total: descansoDe(e) }; guardar(); desenhar();
         const el = document.querySelector(".tr-ex.atual"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" }); return true;
       }
-      case "tr-add-serie": { const e = atual(d), u = e.series[e.series.length - 1] || {}; e.series.push(vazia()); guardar(); desenhar(); return true; }
+      case "tr-add-serie": { const e = atual(d), u = e.series[e.series.length - 1] || {}; e.series.push(Object.assign(vazia(), { kg: u.kg ?? null, reps: u.reps ?? null, tempo_s: u.tempo_s ?? null, plan: u.plan || null })); guardar(); desenhar(); return true; }
       case "tr-menu": menuEx = menuEx === Number(d.e) ? -1 : Number(d.e); desenhar(); return true;
-      case "tr-rm-serie": { const e = atual(d); if (e.series.length > 1) e.series.pop(); menuEx = -1; guardar(); desenhar(); return true; }
+      case "tr-rm-serie": { const e = atual(d); if (e.series.length > 1) e.series.splice(Number(d.s), 1); menuEx = -1; guardar(); desenhar(); return true; }
       case "tr-rm-ex": if (confirm("Remover este exercício do treino?")) { ativo.exercicios.splice(Number(d.e), 1); menuEx = -1; guardar(); desenhar(); } return true;
       case "tr-descanso": { const e = atual(d), v = prompt("Intervalo deste exercício em segundos (vazio = padrão do app):", String(descansoDe(e))); const n = v == null ? null : Math.round(Number(String(v).replace(",", "."))); if (v != null && String(v).trim() === "") { e.descanso_s = null; guardar(); desenhar(); } else if (n && n > 0 && n < 3600) { e.descanso_s = n; guardar(); desenhar(); } return true; }
       case "tr-nota": { const e = atual(d); e.mostrarNota = !e.mostrarNota; guardar(); desenhar(); return true; }
