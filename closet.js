@@ -237,7 +237,10 @@ const Closet = (function () {
     const eu = ++vez, igual = (l) => JSON.stringify(selecaoDoLook(l, roupas)) === JSON.stringify(sel), look = looks.find((l) => l.id === lookAtual && igual(l)) || acharLook(looks, sel);
     lookAtual = look ? look.id : null; q(".cl-look em").textContent = look ? look.nome : sel.cima || sel.baixo ? "Look novo" : "Escolha uma peça";
     let url = null;
-    const chave = chaveDaProva(sel), combinacaoNova = !look && !!(sel.cima && sel.baixo), pronta = combinacaoNova && provas.get(chave);
+    const chave = chaveDaProva(sel), combinacaoNova = !look && !!(sel.cima && sel.baixo);
+    if (combinacaoNova) await recuperarProva(chave);
+    if (eu !== vez || !raiz) return;
+    const pronta = combinacaoNova && provas.get(chave);
     if (look && look.arquivo) { try { url = await host.foto(look.arquivo); if (url) await carregar(url); } catch (x) { url = null; } }
     if (eu !== vez || !raiz) return;
     q(".cl-provar").hidden = !(host.provar && combinacaoNova && !pronta && !provando);                                           // o usuário já trocou de look enquanto a foto chegava
@@ -299,12 +302,18 @@ const Closet = (function () {
     const lista = k === "sapatos" ? doSlot(roupas, "calcado") : k === "favoritos" ? roupas.filter((r) => r.favorito) : doSlot(roupas, "gaveta");
     folha(GAVETAS.find((g) => g[0] === k)[1], lista.map(cartao("escolher")), k === "favoritos" ? "Marque uma peça como favorita e ela aparece aqui." : "Gaveta vazia.", k === "favoritos" ? "" : NOVA);
   }
+  // prova já feita antes (guardada pelo aparelho): volta sem gastar de novo
+  async function recuperarProva(chave) {
+    const arq = ((host.dados() || {}).provas || {})[chave];
+    if (!arq || provas.has(chave)) return;
+    try { const u = await host.foto(arq); if (u) provas.set(chave, u); } catch (e) { /* sem a imagem: cobra de novo */ }
+  }
   async function provar() {
     if (!host.provar || provando) return;
     const { roupas, looks } = dados(), pedido = montarProva(sel, roupas, looks), chave = chaveDaProva(sel);
     if (pedido.erro) { avisar(pedido.erro); return; }
     provando = chave; espelho(roupas, looks);
-    try { provas.set(chave, await host.provar(pedido)); }
+    try { const url = await host.provar(pedido); provas.set(chave, url); if (host.guardarProva) Promise.resolve(host.guardarProva(chave, url)).catch(() => {}); }
     catch (e) { avisar((e && e.message) || "Não consegui provar agora."); }
     provando = ""; if (raiz) { const d = dados(); espelho(d.roupas, d.looks); }
   }
