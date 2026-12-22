@@ -649,6 +649,10 @@
     igual(Closet.montarProva({ cima: null, baixo: null }, roupas, looks).erro, "Escolha uma camisa e uma calça para provar.");
     afirmar(/foto/.test(Closet.montarProva({ cima: "c1", baixo: null }, roupas, []).erro), "sem nenhuma foto não dá para provar");
     igual(Closet.chaveDaProva({ cima: "a", baixo: "b" }), "a|b|-");
+    igual(Closet.chaveDaProva({ cima: "a", baixo: "b" }, true), "a|b|-|dentro");
+    afirmar(Closet.montarProva({ cima: "c1", baixo: "b1" }, roupas, looks, true).instrucao.includes("NO belt"), "por dentro e sem cinto");
+    afirmar(Closet.montarProva({ cima: "c1", baixo: "b1" }, roupas, looks).instrucao.includes("untucked"), "solta por padrão");
+    igual(Closet.OCASIOES, GuardaRoupa.OCASIOES);
   });
 
   await teste("closet: acha o corpo da camisa fotografada com as mangas abertas", () => {

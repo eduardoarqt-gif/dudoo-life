@@ -2,7 +2,7 @@
 // A foto da peça tem o fundo recortado no próprio aparelho (canvas): cor do fundo = mediana das bordas, flood-fill a partir das bordas com tolerância.
 const GuardaRoupa = (function () {
   const CATEGORIAS = { camisa: "Camisa", camiseta: "Camiseta", polo: "Polo", moletom: "Moletom / tricô", casaco: "Casaco / jaqueta", calca: "Calça", bermuda: "Bermuda", calcado: "Calçado", acessorio: "Acessório", outro: "Outro" };
-  const OCASIOES = { trabalho: "Trabalho", social: "Social / jantar", casual: "Casual", academia: "Academia", praia: "Praia", festa: "Festa", viagem: "Viagem" };
+  const OCASIOES = { trabalho: "Trabalho", social: "Social / jantar", casual: "Casual", academia: "Academia", praia: "Praia", festa: "Festa", sair: "Sair", passeio: "Passeio", viagem: "Viagem" };
   const SLOTS = { camisa: "cima", camiseta: "cima", polo: "cima", moletom: "cima", casaco: "cima", calca: "baixo", bermuda: "baixo", calcado: "calcado" };
   const CLIMAS = { quente: "Quente", ameno: "Ameno", frio: "Frio", misto: "Misto" };
   const LADO_FINAL = 1000, LADO_PREVIA = 500, TOL_PADRAO = 38;
@@ -462,6 +462,7 @@ const GuardaRoupa = (function () {
     const roupas = Dados.itens("roupas").sort(ordemPecas), marcadas = new Set(l ? l.pecas : escolhidas || []);
     const grade = roupas.map((r) => `<label class="gr-pick">${miniatura(r, "peq")}<input type="checkbox" name="lkPeca" value="${r.id}" ${marcadas.has(r.id) ? "checked" : ""}><span>${x.esc(r.nome)}</span></label>`).join("");
     x.abrirFolha(`<h2>${l ? "Editar look" : "Novo look"}</h2>${campo("lNome", "Nome do look", l && l.nome)}
+      <p class="peq">Para quando é (pode marcar mais de um):</p><div class="gr-ocs">${Object.entries(OCASIOES).map(([k, n]) => `<label class="gr-oc"><input type="checkbox" name="lkOca" value="${k}" ${l && (l.ocasioes || []).includes(k) ? "checked" : ""}><span>${n}</span></label>`).join("")}</div>
       <p class="peq">Marque as peças:</p>${grade ? `<div class="gr-grade tres">${grade}</div>` : '<p class="vazio">Cadastre peças primeiro.</p>'}
       <label>Foto usando este look (aparece no espelho)<input id="lFoto" type="file" accept="image/*"></label><p id="lFotoAviso" class="peq">${l && l.arquivo ? "Já tem foto. Escolha outra para trocar." : "Opcional: uma selfie de corpo inteiro no espelho."}</p>
       <label>Notas<textarea id="lNotas" rows="2">${x.esc(l ? l.notas : "")}</textarea></label>
@@ -480,7 +481,7 @@ const GuardaRoupa = (function () {
     const nome = x.$("#lNome").value.trim().replace(/\s+/g, " "); if (!nome) { x.$("#fErro").textContent = "Dê um nome ao look."; return false; }
     const pecas = [...document.querySelectorAll("input[name=lkPeca]:checked")].map((e) => e.value);
     if (!pecas.length) { x.$("#fErro").textContent = "Marque pelo menos uma peça."; return false; }
-    const campos = { nome, pecas, notas: x.$("#lNotas").value.trim() };
+    const campos = { nome, pecas, notas: x.$("#lNotas").value.trim(), ocasioes: [...document.querySelectorAll("input[name=lkOca]:checked")].map((e) => e.value) };
     const lid = id || Dados.uid();
     if (fotoLook) {                                                            // nome novo a cada troca: a foto antiga em cache não aparece no lugar
       const arquivo = `look_${lid}_${Date.now()}.jpg`;
@@ -634,7 +635,7 @@ const GuardaRoupa = (function () {
       case "gr-pv-salvar": if (idsEscolhidos().length) formSalvarLookProvador(); return true;
       case "gr-pv-salvar-ok": {
         const nome = x.$("#lNome").value.trim().replace(/\s+/g, " "); if (!nome) { x.$("#fErro").textContent = "Dê um nome ao look."; return true; }
-        Dados.adicionar("looks", { nome, pecas: idsEscolhidos(), notas: "Ocasião: " + OCASIOES[prov.oca] }); x.fecharFolha(); prov.motivo = "Look salvo."; x.desenhar(); x.sincronizar("looks"); return true;
+        Dados.adicionar("looks", { nome, pecas: idsEscolhidos(), ocasioes: [prov.oca].filter((o) => OCASIOES[o]), notas: "Ocasião: " + OCASIOES[prov.oca] }); x.fecharFolha(); prov.motivo = "Look salvo."; x.desenhar(); x.sincronizar("looks"); return true;
       }
       case "gr-pv-usei": if (idsEscolhidos().length) registrarUso(idsEscolhidos(), "Registrei o uso das peças escolhidas."); return true;
       case "gr-mala-nova": formMala(null); return true;
