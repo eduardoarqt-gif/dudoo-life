@@ -198,7 +198,6 @@ const GuardaRoupa = (function () {
   async function hidratar() {
     if (typeof document === "undefined" || !document.querySelectorAll) return;
     cuidarDoCloset();
-    pintarProvador();
     for (const img of document.querySelectorAll("img[data-roupa]")) {
       const arq = img.dataset.roupa; if (!arq) continue;
       if (urls.has(arq)) { if (img.getAttribute("src") !== urls.get(arq)) img.src = urls.get(arq); continue; }
@@ -238,7 +237,7 @@ const GuardaRoupa = (function () {
   async function provarNaIA(pedido) {
     const cfg = window.DUDOO_CONFIG || {}, token = localStorage.getItem("dudolife.tokenIA") || "", base = baseDoProvador();
     if (!token) throw new Error("Falta o token do assistente. Cole em Mais → Dados → Assistente.");
-    if (!base) throw new Error("Falta a foto-base do Provador (cadastre no computador).");
+    if (!base) throw new Error("Falta a foto-base: no computador, Guarda-roupa → Closet → Foto-base.");
     const imagens = []; for (const arq of [base.arquivo].concat(pedido.refs)) imagens.push(await fotoParaIA(arq));
     const r = await fetch(String(cfg.proxyIA).replace("dudoo_life_ia", "dudoo_life_prova"), { method: "POST", headers: { "Content-Type": "application/json", "X-Dudoo-Token": token },
       body: JSON.stringify({ origem: "iphone", versao: cfg.versao || "", instrucao: pedido.instrucao, imagens }) });
@@ -301,7 +300,6 @@ const GuardaRoupa = (function () {
   let x = null;
   const iniciar = (ctx) => { x = ctx; };
   let aba = "closet", filtroCat = "tudo", filtroOca = "tudo", busca = "", desfazer = null;
-  const prov = { oca: "casual", sel: { cima: null, baixo: null, calcado: null }, sug: 0, motivo: "", sugerido: false, pintando: 0 };
   let malaAberta = null;
   let foto = null;                                                              // { fonte, previa, tol, sem, aviso } da peça sendo cadastrada
   const hoje = () => Dados.hojeISO();
@@ -317,7 +315,7 @@ const GuardaRoupa = (function () {
     const melhor = melhorCustoPorUso(roupas);
     const resumo = `<p class="peq">${roupas.length} peça(s) · ${looks.length} look(s)${melhor ? ` · melhor custo por uso: ${x.esc(melhor.peca.nome)} (${reais(melhor.custo)})` : ""}</p>`;
     const barra = desfazer ? `<div class="gr-desfazer"><span>${x.esc(desfazer.texto)}</span><button class="link" data-acao="gr-desfazer">Desfazer</button></div>` : "";
-    return `${x.voltar}<h1>Guarda-roupa</h1>${resumo}<div class="chips">${x.chipsDe([["closet", "Closet"], ["pecas", "Peças"], ["looks", "Looks"], ["provador", "Provador"], ["mala", "Mala"]], aba, "gr-aba")}</div>${barra}${aba === "closet" ? '<div id="grCloset"></div>' : aba === "looks" ? corpoLooks(roupas, looks) : aba === "provador" ? corpoProvador(roupas) : aba === "mala" ? corpoMala(roupas) : corpoPecas(roupas)}`;
+    return `${x.voltar}<h1>Guarda-roupa</h1>${resumo}<div class="chips">${x.chipsDe([["closet", "Closet"], ["pecas", "Peças"], ["looks", "Looks"], ["mala", "Mala"]], aba, "gr-aba")}</div>${barra}${aba === "closet" ? '<div id="grCloset"></div>' : aba === "looks" ? corpoLooks(roupas, looks) : aba === "mala" ? corpoMala(roupas) : corpoPecas(roupas)}`;
   }
 
   function corpoPecas(roupas) {
@@ -492,73 +490,8 @@ const GuardaRoupa = (function () {
     return true;
   }
 
-  // ---- provador (a foto-base vem do computador; aqui só lê)
+  // ---- foto-base do "Vestir em mim" (vem do computador; aqui só lê)
   const baseDoProvador = () => Dados.itens("provador").find((p) => p.id === "base" && p.arquivo && p.marcos && Array.isArray(p.quadro)) || null;
-  const doSlot = (roupas, slot) => roupas.filter((r) => slotDe(r.categoria) === slot && r.arquivo && daOcasiao(r, prov.oca)).sort(ordemPecas);
-  const SLOT_NOME = { cima: "Cima", baixo: "Baixo", calcado: "Calçado" };
-  function carrossel(roupas, slot) {
-    const r = roupas.find((i) => i.id === prov.sel[slot]);
-    return `<div class="gr-col"><small>${SLOT_NOME[slot]}</small>${r ? miniatura(r, "peq") : '<div class="gr-foto peq sem">∅</div>'}
-      <small class="gr-nome">${r ? x.esc(r.nome) : "sem peça"}</small>
-      <div class="gr-setas"><button class="btn" data-acao="gr-pv-nav" data-slot="${slot}" data-k="-1" aria-label="Anterior">‹</button><button class="btn" data-acao="gr-pv-nav" data-slot="${slot}" data-k="1" aria-label="Próxima">›</button></div></div>`;
-  }
-  function corpoProvador(roupas) {
-    const base = baseDoProvador();
-    if (!base) return '<p class="vazio">Defina a foto-base no computador (Guarda-roupa → Provador).</p>';
-    const ocas = x.chipsDe(Object.entries(OCASIOES).map(([k, n]) => [k, n]), prov.oca, "gr-pv-oca");
-    const temPes = Number(base.marcos.pes_y) > 0, sel = prov.sel;
-    const temSel = !!(sel.cima || sel.baixo || sel.calcado);
-    return `<div class="chips">${ocas}</div>
-      <div class="gr-prov">${carrossel(roupas, "cima")}<div class="gr-palco"><canvas id="grPalco"></canvas></div>${carrossel(roupas, "baixo")}</div>
-      ${temPes ? `<div class="gr-prov-pe">${carrossel(roupas, "calcado")}</div>` : '<p class="peq">A foto-base corta na canela, não dá pra provar calçado.</p>'}
-      ${prov.motivo ? `<p class="peq gr-motivo">${x.esc(prov.motivo)}</p>` : ""}
-      <div class="duas"><button class="btn p" data-acao="gr-pv-sugerir">${prov.sugerido ? "Outra sugestão" : "Sugerir look"}</button><button class="btn" data-acao="gr-pv-salvar" ${temSel ? "" : "disabled"}>Salvar look</button></div>
-      <button class="btn" data-acao="gr-pv-usei" ${temSel ? "" : "disabled"} style="width:100%;margin-top:8px">Usei hoje</button>`;
-  }
-  let tokenPintura = 0;
-  async function pintarProvador() {
-    if (typeof document === "undefined" || !document.getElementById) return;
-    const tela = document.getElementById("grPalco"), base = tela && baseDoProvador(); if (!tela || !base) return;
-    const eu = ++tokenPintura, [qw, qh] = base.quadro, dpr = Math.min(2, window.devicePixelRatio || 1);
-    const largura = Math.max(120, Math.round(tela.parentElement.clientWidth || 200)), esc = largura / qw;
-    tela.style.width = largura + "px"; tela.style.height = Math.round(qh * esc) + "px";
-    tela.width = Math.round(largura * dpr); tela.height = Math.round(qh * esc * dpr);
-    const roupas = Dados.itens("roupas"), forcar = (() => { try { return localStorage.getItem("dudoolife.provador.base_em") !== String(base.atualizado_em || ""); } catch (e) { return false; } })();
-    try {
-      let imgBase = await imagemDaFoto(base.arquivo, forcar && !!(window.Nuvem && Nuvem.disponivel()));
-      if (imgBase && forcar) { try { localStorage.setItem("dudoolife.provador.base_em", String(base.atualizado_em || "")); } catch (e) {} }
-      const itens = [];
-      for (const slot of ["calcado", "baixo", "cima"]) {                       // calçado primeiro, depois baixo, cima por cima
-        const r = roupas.find((i) => i.id === prov.sel[slot]); if (!r || !r.arquivo) continue;
-        const img = await imagemDaFoto(r.arquivo); if (!img) continue;
-        const e = encaixe(base.marcos, slot, img.naturalWidth || img.width, img.naturalHeight || img.height); if (e) itens.push({ img, e });
-      }
-      if (eu !== tokenPintura) return;
-      const c = tela.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tela.width, tela.height); c.setTransform(dpr * esc, 0, 0, dpr * esc, 0, 0);
-      if (imgBase) c.drawImage(imgBase, 0, 0, qw, qh); else { c.fillStyle = "rgba(128,128,128,.15)"; c.fillRect(0, 0, qw, qh); }
-      itens.forEach(({ img, e }) => c.drawImage(img, e.x, e.y, e.w, e.h));
-    } catch (e) { /* sem foto: fica o quadro vazio */ }
-  }
-  function navegar(slot, k) {
-    const lista = doSlot(Dados.itens("roupas"), slot).map((r) => r.id), ciclo = [null].concat(lista);
-    const i = ciclo.indexOf(prov.sel[slot]), n = ((i < 0 ? 0 : i) + k + ciclo.length) % ciclo.length;
-    prov.sel[slot] = ciclo[n]; prov.sugerido = false; prov.motivo = ""; x.desenhar();
-  }
-  function sugerir() {
-    const roupas = Dados.itens("roupas"), indice = prov.sugerido ? prov.sug + 1 : 0;
-    const s = sugerirLook(roupas.filter((r) => r.arquivo), prov.oca, Dados.itens("looks"), hoje(), indice);
-    if (!s) { prov.motivo = "Nenhuma peça com foto para essa ocasião."; prov.sugerido = false; x.desenhar(); return; }
-    prov.sug = indice; prov.sugerido = true;
-    prov.sel.cima = s.cima ? s.cima.id : null; prov.sel.baixo = s.baixo ? s.baixo.id : null;
-    prov.sel.calcado = s.calcado && baseDoProvador() && Number(baseDoProvador().marcos.pes_y) > 0 ? s.calcado.id : null;
-    prov.motivo = "Sugestão: " + s.motivo + "."; x.desenhar();
-  }
-  const idsEscolhidos = () => ["cima", "baixo", "calcado"].map((s) => prov.sel[s]).filter(Boolean);
-  function formSalvarLookProvador() {
-    x.abrirFolha(`<h2>Salvar look</h2>${campo("lNome", "Nome do look", `${OCASIOES[prov.oca]} ${br(hoje()).slice(0, 5)}`)}
-      <p id="fErro" class="erro"></p><div class="duas"><button class="btn" data-acao="fechar">Cancelar</button><button class="btn p" data-acao="gr-pv-salvar-ok">Salvar</button></div>`);
-  }
-
   // ---- mala de viagem
   const pecasDaMala = (m, roupas) => (m.pecas || []).map((id) => roupas.find((r) => r.id === id)).filter(Boolean);
   const resumoMala = (m, roupas) => { const ps = pecasDaMala(m, roupas), lev = new Set(m.levadas || []); return { total: ps.length, ok: ps.filter((r) => lev.has(r.id)).length }; };
@@ -625,19 +558,10 @@ const GuardaRoupa = (function () {
   // ------------------------------------------------------------------ ações (devolve true se tratou)
   function acao(a, d) {
     if (!a.startsWith("gr-")) return false;
-    if (!["gr-usei", "gr-usei-look", "gr-desfazer", "gr-pv-usei"].includes(a)) desfazer = null;
+    if (!["gr-usei", "gr-usei-look", "gr-desfazer"].includes(a)) desfazer = null;
     switch (a) {
       case "gr-aba": aba = d.k; if (aba !== "mala") limparExtrasVazios(); x.desenhar(); return true;
       case "gr-filtro-oca": filtroOca = d.k; x.desenhar(); return true;
-      case "gr-pv-oca": prov.oca = d.k; ["cima", "baixo", "calcado"].forEach((sl) => { const r = Dados.itens("roupas").find((i) => i.id === prov.sel[sl]); if (r && !daOcasiao(r, prov.oca)) prov.sel[sl] = null; }); prov.sugerido = false; prov.motivo = ""; x.desenhar(); return true;
-      case "gr-pv-nav": navegar(d.slot, Number(d.k)); return true;
-      case "gr-pv-sugerir": sugerir(); return true;
-      case "gr-pv-salvar": if (idsEscolhidos().length) formSalvarLookProvador(); return true;
-      case "gr-pv-salvar-ok": {
-        const nome = x.$("#lNome").value.trim().replace(/\s+/g, " "); if (!nome) { x.$("#fErro").textContent = "Dê um nome ao look."; return true; }
-        Dados.adicionar("looks", { nome, pecas: idsEscolhidos(), ocasioes: [prov.oca].filter((o) => OCASIOES[o]), notas: "Ocasião: " + OCASIOES[prov.oca] }); x.fecharFolha(); prov.motivo = "Look salvo."; x.desenhar(); x.sincronizar("looks"); return true;
-      }
-      case "gr-pv-usei": if (idsEscolhidos().length) registrarUso(idsEscolhidos(), "Registrei o uso das peças escolhidas."); return true;
       case "gr-mala-nova": formMala(null); return true;
       case "gr-mala-abrir": malaAberta = d.id; x.desenhar(); return true;
       case "gr-mala-voltar": limparExtrasVazios(); malaAberta = null; x.desenhar(); return true;

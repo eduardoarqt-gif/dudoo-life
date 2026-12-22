@@ -1106,8 +1106,6 @@
         <p class="peq">Token do assistente — é o mesmo token do Dudoo Web (fica só neste aparelho).</p>
         <input id="tokenIA" class="campo" type="password" placeholder="Token" value="${esc(localStorage.getItem("dudoolife.tokenIA") || "")}">
         <button class="btn" data-acao="salvar-token">Salvar token</button></div>
-      <div class="bloco"><h2>Provador com IA</h2>
-        <p class="peq">Desligado por enquanto: nenhuma IA roda sem ser medida no servidor. Volta quando a geração de imagem passar pelo Wix (sem chave neste aparelho).</p></div>
       ${blocoMedidas()}`;
   }
 
